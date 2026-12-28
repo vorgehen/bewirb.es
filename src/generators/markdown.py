@@ -45,13 +45,18 @@ def generate_markdown(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) 
 
     lines.append("## Projekterfahrung")
     for projekt in profil.projekte:
-        lines.append(f"\n### {projekt.title}")
+        node = psm.nodes.get(f"Projekterfahrung:{projekt.name}", {})
+        treffer = [*node.get("treffer_must", []), *node.get("treffer_nice", [])]
+        marker = " ✓" if treffer else ""
+        lines.append(f"\n### {projekt.title}{marker}")
         lines.append(f"**Zeitraum:** {projekt.start} – {projekt.end}")
         lines.append(f"**Auftraggeber:** {projekt.auftraggeber.label or projekt.auftraggeber.name}")
         lines.append(f"**Rolle:** {projekt.rolle}")
         if projekt.uses:
             wg_str = ", ".join(w.titel for w in projekt.uses)
             lines.append(f"**Wissensgebiete:** {wg_str}")
+        if treffer:
+            lines.append(f"**Relevant für:** {', '.join(treffer)}")
         if projekt.description:
             lines.append(f"\n{projekt.description}")
         if projekt.achievements:

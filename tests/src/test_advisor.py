@@ -79,11 +79,69 @@ def test_evaluate_recommendation_strings(profil: object, kb: KnowledgeBase) -> N
         assert r.empfehlung in valid
 
 
-def test_evaluate_structural_gap_blocks_empfehlung(profil: object, kb: KnowledgeBase) -> None:
-    """Sobald eine strukturelle Lücke da ist, ist Empfehlung immer 'nicht empfohlen'."""
-    anf = Anforderungen(must_have=["Java", "ObsoleteUnknownTech_x"], rolle="Test")
+def test_structural_gap_verhindert_uneingeschraenkte_empfehlung(
+    profil: object, kb: KnowledgeBase
+) -> None:
+    """Ein nicht einzuordnender Begriff kappt auf 'bedingt', lehnt aber nicht pauschal ab."""
+    anf = Anforderungen(
+        rolle="Test",
+        must_have=["Java", "Microservices", "REST", "Docker", "ObsoleteUnknownTech_x"],
+    )
+    r = evaluate_offer(profil, anf, kb)  # type: ignore[arg-type]
+    assert r.score == 0.8
+    assert r.empfehlung == "⚠ bedingt"
+    assert "nicht einzuordnen" in r.breakdown.verdict_reason
+
+
+def test_structural_gap_bei_niedrigem_score_bleibt_ablehnung(
+    profil: object, kb: KnowledgeBase
+) -> None:
+    anf = Anforderungen(must_have=["Java", "UnknownA_x", "UnknownB_x"], rolle="Test")
     r = evaluate_offer(profil, anf, kb)  # type: ignore[arg-type]
     assert r.empfehlung == "✗ nicht empfohlen"
+
+
+def test_ohne_must_have_keine_empfehlung(profil: object, kb: KnowledgeBase) -> None:
+    """Eine leere (z. B. fehlgeschlagen extrahierte) .req darf nicht 100 % ergeben."""
+    r = evaluate_offer(profil, Anforderungen(rolle="Senior Java Architekt"), kb)  # type: ignore[arg-type]
+    assert r.score == 0.0
+    assert r.empfehlung == "⚠ bedingt"
+    assert "Extraktion prüfen" in r.breakdown.verdict_reason
+
+
+def test_rollen_bonus_hebt_halbe_abdeckung_nicht_ueber_die_schwelle(
+    profil: object, kb: KnowledgeBase
+) -> None:
+    anf = Anforderungen(rolle="Senior Java Architekt", must_have=["Java", "Rust"])
+    r = evaluate_offer(profil, anf, kb)  # type: ignore[arg-type]
+    assert r.breakdown.raw_score == 0.5
+    assert 0 < r.breakdown.role_bonus <= 0.10
+    assert r.empfehlung == "⚠ bedingt"
+
+
+def test_einzelbuchstaben_sind_keine_artikulations_luecke(
+    profil: object, kb: KnowledgeBase
+) -> None:
+    """'R' und 'C' stecken als Buchstaben in jedem Text — das ist kein Beleg."""
+    anf = Anforderungen(rolle="Dev", must_have=["Java", "R", "C"])
+    r = evaluate_offer(profil, anf, kb)  # type: ignore[arg-type]
+    assert r.breakdown.artikulation_count == 0
+    assert r.strengths_underused == []
+
+
+@pytest.mark.parametrize(
+    "term", ["Google Drive Administration", "Technical Leadership für 10 Entwickler"]
+)
+def test_einzelwort_muster_greifen_nur_allein_stehend(
+    term: str, profil: object, kb: KnowledgeBase
+) -> None:
+    r = evaluate_offer(profil, Anforderungen(rolle="X", must_have=[term]), kb)  # type: ignore[arg-type]
+    assert r.voraussetzungen == []
+
+
+def test_leadership_allein_bleibt_soft_skill(profil: object, kb: KnowledgeBase) -> None:
+    r = evaluate_offer(profil, Anforderungen(rolle="X", must_have=["Java", "Leadership"]), kb)  # type: ignore[arg-type]
+    assert r.voraussetzungen == [("Leadership", "Soft Skill")]
 
 
 def test_evaluate_alias_resolution(profil: object, kb: KnowledgeBase) -> None:

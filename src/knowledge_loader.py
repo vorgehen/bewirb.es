@@ -9,6 +9,7 @@ Verwendung in Phase 8a Advisory; entkoppelt von src.matcher und src.advisor.
 
 from __future__ import annotations
 
+from functools import cache
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -191,3 +192,9 @@ def load_knowledge_base(knowledge_dir: Path = KNOWLEDGE_DIR) -> KnowledgeBase:
             deprioritize_rules=deprioritize_rules,
         ),
     )
+
+
+@cache
+def default_knowledge_base() -> KnowledgeBase:
+    """Knowledge Layer aus `knowledge/` — pro Prozess einmal geladen."""
+    return load_knowledge_base()

@@ -37,11 +37,12 @@
   
   ## Projekterfahrung
   
-  ### Modernisierung einer Kernbankanwendung
+  ### Modernisierung einer Kernbankanwendung ✓
   **Zeitraum:** 2022-01 – 2024-06
   **Auftraggeber:** Grossbank AG
   **Rolle:** Senior Java Architekt
   **Wissensgebiete:** Enterprise Java, Microservices & Cloud
+  **Relevant für:** Java, Microservices, REST, Kubernetes
   
   Migration einer monolithischen Kernbankanwendung auf eine Microservices-Architektur.
   
@@ -49,19 +50,21 @@
   - Latenz um 40% reduziert
   - Deploymentfrequenz von monatlich auf taeglich erhoeht
   
-  ### Logistikplattform fuer Supply-Chain-Management
+  ### Logistikplattform fuer Supply-Chain-Management ✓
   **Zeitraum:** 2020-03 – 2021-12
   **Auftraggeber:** Logistik GmbH
   **Rolle:** Lead Developer und Architekt
   **Wissensgebiete:** Enterprise Java
+  **Relevant für:** Java, REST
   
   Entwicklung einer zentralen Integrationsplattform fuer die Lieferkette.
   
-  ### Architektur-Review und Dokumentation
+  ### Architektur-Review und Dokumentation ✓
   **Zeitraum:** 2019-06 – 2020-02
   **Auftraggeber:** IT-Beratung AG
   **Rolle:** Architekt
   **Wissensgebiete:** Enterprise Java
+  **Relevant für:** Java, REST, ARC42
   
   Durchfuehrung eines Architektur-Reviews und Erstellung vollstaendiger ARC42-Dokumentation.
   

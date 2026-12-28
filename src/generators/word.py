@@ -567,6 +567,9 @@ def _build_context(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) -> 
 
     projekte: list[dict[str, Any]] = []
     for p in profil.projekte:
+        # Relevanz aus dem PSM — steht eigenen Vorlagen zur Verfügung
+        # (z. B. `{% if p.relevant %}`); die Standard-Vorlage zeigt alle Projekte.
+        node = psm.nodes.get(f"Projekterfahrung:{p.name}", {})
         achievements = "\n".join(f"• {a}" for a in p.achievements)
         # Externer Sektor-Begriff (auftraggeber.extern) hat Vorrang vor
         # dem internen Namen (label), damit der Word-Output extern-tauglich ist
@@ -586,6 +589,9 @@ def _build_context(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) -> 
                 "rolle": p.rolle,
                 "description": p.description,
                 "achievements_str": Listing(achievements) if achievements else "",
+                "relevant": bool(node.get("relevant")),
+                "relevanz": int(node.get("relevanz", 0)),
+                "treffer": [*node.get("treffer_must", []), *node.get("treffer_nice", [])],
             }
         )
 
