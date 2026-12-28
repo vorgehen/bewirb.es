@@ -172,7 +172,7 @@ pytest tests/ -m "not integration and not eval"
 pytest tests/ -m integration
 ```
 
-Aktuell: **227 Unit-Tests grün** (dazu Snapshot-Tests; CI prüft lint und test bei jedem Push).
+Die Suite läuft ohne API-Key. Die CI prüft bei jedem Push Lint, Formatierung, Typen, den generierten Code, die Tests und den Bau der Dokumentation.
 
 ---
 
@@ -186,8 +186,9 @@ Aktuell: **227 Unit-Tests grün** (dazu Snapshot-Tests; CI prüft lint und test 
   echte `anonymize_config.yaml` (Vorlage: `anonymize_config.yaml.example`)
 - `src/models.py` und `src/graph_schema.py` sind **auto-generiert** von
   `codegen/codegen.py` — nicht manuell bearbeiten
-- Alle Claude-API-Aufrufe laufen über Prompt-Templates in `prompts/*.md`;
-  die Templates nennen keine realen Auftraggeber (ein Test wacht darüber)
+- Alle Claude-API-Aufrufe laufen über `src/llm.py` und Prompt-Templates in
+  `prompts/*.md`; die Templates nennen keine realen Auftraggeber (ein Test prüft
+  das gegen die lokale `anonymize_config.yaml`)
 - Hat ein Auftraggeber im Profil einen Sektor-Begriff (`extern`), geht an die
   API nur dieser Begriff, nicht der Name
 

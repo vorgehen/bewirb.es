@@ -13,8 +13,10 @@ Abweichungen sind Bugs, keine Stilfragen.
 | `Anforderungen` | Die aus einer Ausschreibung extrahierten strukturierten Kriterien (MustHave, NiceToHave, Rolle, Branche). Entspricht `requirements.tx`-Instanz. | Requirements, Specs, Kriterien |
 | `Auftraggeber` | Die Person oder Organisation, die eine Ausschreibung veröffentlicht. | Client, Customer, Kunde |
 | `MaßgeschneidertesProfil` | Das PSM (Platform-Specific Model) — gefiltertes und gewichtetes Profil für eine konkrete Ausschreibung. | Angepasster Lebenslauf, tailored CV |
-| `Technologiekompetenz` | Eine Technologie mit Proficiency-Level, Jahren Erfahrung und Schlagworten. | Skill, Technology Stack, Fähigkeit |
-| `Profillink` | Ein zeitlich begrenzter, individueller Link für einen Auftraggeber zum Abrufen des MaßgeschneidertenProfils. | Share Link, Link, URL |
+| `Wissensgebiet` | Ein Themenfeld des Profils (z. B. Programmiersprachen) mit Subkategorien und den dort belegten Technologien. Projekterfahrungen verweisen mit `uses` darauf. | Skill, Technology Stack, Technologiekompetenz |
+| `Schlüsselkompetenzen` | Die Kernaussagen des Profils in Kategorien (Methoden-, Fach-, Führungskompetenz, Technologie, Spezialgebiet). | Skills, Highlights |
+| `Angebotsstil` | Die Zielgruppe einer Ausschreibung (z. B. Behoerde, Consultant, StartUp); bestimmt Reihenfolge und Benennung der Schlüsselkompetenzen. | Tonalität, Style |
+| `Profillink` | Ein zeitlich begrenzter, individueller Link für einen Auftraggeber zum Abrufen des MaßgeschneidertenProfils. (Geplant, noch nicht umgesetzt.) | Share Link, Link, URL |
 | `Profil-Inhaber` | Die Person, deren Profil im System verwaltet wird. Nutzer des CLI/Web. | User, Kandidat, Bewerber |
 
 ## MDA-Begriffe
@@ -24,16 +26,37 @@ Abweichungen sind Bugs, keine Stilfragen.
 | `PIM` | Platform-Independent Model — das vollständige Profil (`mein.profile`), plattform- und jobunabhängig |
 | `PSM` | Platform-Specific Model — das MaßgeschneidertesProfil für eine konkrete Ausschreibung |
 | `M2M` | Model-to-Model-Transformation — PIM × Anforderungen → PSM |
-| `M2T` | Model-to-Text-Transformation — PSM → Ausgabedatei (Word, HTML, Markdown) |
-| `Metamodell` | Die TextX-Grammatik (`profile.tx`, `requirements.tx`) — definiert, was ein gültiges Modell ist |
+| `M2T` | Model-to-Text-Transformation — PSM → Ausgabedatei (Word, Markdown) |
+| `Metamodell` | Die TextX-Grammatik (`profile.tx`, `requirements.tx`, `knowledge.tx`) — definiert, was ein gültiges Modell ist |
 
-## Bounded-Context-Begriffe
+## Knowledge Layer
 
-| Begriff | Context | Definition |
+Die Begriffe des Knowledge Layers folgen der Grammatik `knowledge.tx` und sind dort englisch benannt.
+
+| Begriff | Definition |
+|---|---|
+| `Technology` | Eine Technologie der Taxonomie mit kanonischem Namen, Kategorie und Aliasen. Grundlage der Normalisierung beim Matching. |
+| `TechnologyRelation` | Beziehung zwischen Technologien: `benoetigt`, `ueberschneidet_sich_mit`, `erweitert`, `impliziert`. |
+| `RoleProfile` | Eine Rolle mit SFIA-Stufe, erwarteten Kompetenzen und Abgrenzung zu Nachbarrollen. |
+| `Opinions` | Meinungsregeln: Präferenzen, Warn-, Boost- und Zurückstufungs-Regeln für die Bewertung von Ausschreibungen. |
+
+## Bewertung einer Ausschreibung
+
+| Begriff | Definition |
+|---|---|
+| `Treffer` | Eine Anforderung, die im Profil belegt ist. Die Regel dafür steht an genau einer Stelle (`src/matching.py`). |
+| `Lücke` | Eine Pflichtanforderung ohne Beleg, eingeordnet nach Art (strukturell, schließbar, nur nicht formuliert). |
+| `Relevanz` | Gewichtete Zahl der Treffer einer Projekterfahrung für eine Ausschreibung; steht im PSM. |
+| `Empfehlung` | Ergebnis der Bewertung: empfohlen, bedingt oder nicht empfohlen. |
+
+## Bausteine je Bounded Context
+
+| Context | Baustein | Aufgabe |
 |---|---|---|
-| `ExtractionService` | Extraction | Transformiert Freitext-Ausschreibung → `.req`-Datei |
-| `MatchingService` | Matching | Berechnet Relevanz-Score: Profil × Anforderungen |
-| `RefinementService` | Matching | Verfeinert PSM-Texte auf Ausschreibung (KI-gestützt) |
-| `ProfileRepository` | Profile | Lädt/speichert `.profile`-Dateien (TextX-validiert) |
-| `AnforderungenRepository` | Requirements | Lädt/speichert `.req`-Dateien |
-| `ProfilinkRepository` | Sharing | CRUD für zeitlich begrenzte Links (SQLite) |
+| Profile | `data_loader`, `dsl_writer`, `profile_importer`, `profile_enricher` | `.profile` laden, validiert schreiben, importieren, anreichern |
+| Requirements | `extractor`, `data_loader` | Ausschreibung → `.req`, `.req` laden |
+| Knowledge | `knowledge_loader` | Taxonomie, Rollen und Meinungsregeln laden |
+| Matching | `matching`, `advisor`, `pim_to_psm` | Treffer bestimmen, Ausschreibung bewerten, PIM → PSM |
+| Generation | `generators/markdown`, `generators/word` | PSM → Ausgabedatei |
+| Privacy | `anonymizer` | Dokumente vor jeder Weitergabe lokal anonymisieren |
+| Sharing (geplant) | — | Profillinks |
