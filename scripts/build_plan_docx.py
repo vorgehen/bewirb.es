@@ -88,6 +88,15 @@ VERSIONS = [
         "TechnologyRelation, RoleProfile, Opinion) ersetzt YAML-Stub aus 7.5. "
         "MDD-Konsistenz wiederhergestellt, folgt der Projekt-Konvention (analog profile.tx).",
     ),
+    (
+        "2.3",
+        "28.12.2026",
+        "Profil-Inhaber / Claude Opus 5.5",
+        "Stand 28.12.2026: M2 abgeschlossen (Done-Kriterium erfüllt), Phase 8b, "
+        "Website-Generator (ADR-013), Foto, HTML/E-Mail-Eingang, Ablage pro Angebot; "
+        "offen B1–B3; M3-Reihenfolge mit Phase 14 als Einstieg. "
+        "Markdown-Quelle aus v2.2 wiederhergestellt.",
+    ),
 ]
 
 
@@ -121,15 +130,21 @@ def ask_for_new_version() -> str:
 
 # Management Summary — Absätze als Liste; **text** wird fett
 SUMMARY_PARAGRAPHS = [
-    "**Version 2.1 schärft die Tool-Identität (ADR-011):** Das System ist ein "
-    "Lifecycle-Tool mit zwei gleichwertigen Aktivitäten — *Pflegen* (Import, Anreichern, "
-    "Vervollständigen) und *Bewerben* (Advisory, Positionieren, Generieren). "
-    "Beide arbeiten auf der gemeinsamen .profile-Wissensbasis und informieren sich gegenseitig.",
-    "**Meilenstein 2 ist das MVP** des Profil-Erstellungs-Systems. "
-    "Kritischer Pfad in acht Phasen: 7.5 Knowledge YAML-Stub → 7.6 DSL-Migration → "
-    "8 Grammatik → 9 Import → 10 Lücken → 8a Advisory (Modi 1+2) → 11 Anreicherung → "
-    "11a Anonymisierung. Done-Kriterium: advise.py --scan angebote/ läuft und das "
-    "erste angereicherte Profil ist versendet.",
+    "**Stand 28.12.2026 — Meilenstein 2 ist abgeschlossen.** Das Done-Kriterium ist "
+    "erfüllt: advise.py --scan angebote/ rankt 22 Angebote, und das erste maßgeschneiderte "
+    "Profil mit Anschreiben und Anlagen ist versendet. Offen in M2 sind nur die "
+    "Zusatzpunkte B1 (Job-Aggregator), B2 (ESCO-Input) und B3 (Advisory-Schärfung).",
+    "**Tool-Identität (ADR-011):** Das System ist ein Lifecycle-Tool mit zwei "
+    "gleichwertigen Aktivitäten — *Pflegen* (Import, Anreichern, Vervollständigen) und "
+    "*Bewerben* (Advisory, Positionieren, Generieren). Beide arbeiten auf der gemeinsamen "
+    ".profile-Wissensbasis und informieren sich gegenseitig.",
+    "**Meilenstein 2 umgesetzt** in acht Phasen: 7.5 Knowledge YAML-Stub → "
+    "7.6 DSL-Migration → 8 Grammatik → 9 Import → 10 Lücken → 8a Advisory (Modi 1+2) → "
+    "11 Anreicherung → 11a Anonymisierung; dazu Phase 8b (Wissensgebiet ersetzt "
+    "Technologiekompetenz).",
+    "**Seit v2.2 hinzugekommen:** ein Website-Generator als weiterer M2T-Generator aus "
+    "demselben Modell (ADR-013, live seit 15.09.2026), das Bewerbungsfoto im Word-Profil, "
+    "Ausschreibungen als HTML oder E-Mail und eine Ablage mit einem Ordner pro Angebot.",
     "**Knowledge Layer in zwei Schritten (Phase 7.5 + 7.6):** Erst handgefertigter "
     "YAML-Stub für Konzept-Validierung (7.5), dann Migration auf TextX-DSL (7.6, ADR-012). "
     "Eine Grammatik knowledge.tx mit mehreren Entitäten (Technology, TechnologyRelation, "
@@ -146,11 +161,11 @@ SUMMARY_PARAGRAPHS = [
     "(Methoden · Fach · Technologie · Spezialgebiet · Führung). "
     "Dieselbe Datenbasis liefert für unterschiedliche Zielgruppen "
     "unterschiedlich akzentuierte Profile.",
-    "**Meilenstein 3 vertieft die Intelligenz:** AI-Evaluator-Simulation (Claude als "
-    "Recruiter-Agent, Score 1-10, Keyword-Analyse, Lücken), Agent-Ready Output via JSON-LD "
-    "für AI-Recruiter-Bots, AI Governance als Erstklasse-Kompetenz im Metamodell (Phase 13), "
-    "Style Learning (Phase 11b). Voraussetzung: M2 abgeschlossen — echtes Profil existiert, "
-    "erste Bewerbung versendet.",
+    "**Meilenstein 3 ist der nächste Schritt** (Voraussetzung M2 erfüllt). Empfohlene "
+    "Reihenfolge: Phase 14 AI-Evaluator als Quality Gate vor dem Versand (Claude als "
+    "Recruiter-Agent, Score 1-10, Keyword-Analyse, Lücken; lokaler Prototyp vorhanden) → "
+    "Phase 12 Agent-Ready Output via JSON-LD (Vorarbeit im Website-Generator) → "
+    "Phase 11b Style Learning → Phase 13 AI Governance im Metamodell und Phase 15.",
     "**Karriere-Kapital-Verwaltung als Langzeit-Vision** (Ideen-Kapitel): "
     "Das Tool entwickelt sich vom Profil-Erstellungs-System zu einem Werkzeug für "
     "strategisches Karriere-Kapital. Skills, Erfahrungen und Positionierung werden "
