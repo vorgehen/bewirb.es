@@ -38,10 +38,18 @@ def test_build_context_has_required_keys() -> None:
     ctx = _build_context(psm, profil, anf)
     expected = (
         "person_title",
-        "technologien",
+        "person_name",
+        "person_qualifikation",
+        "wissensgebiete",
         "projekte",
         "ausbildungen",
-        "schluessel_kompetenzen",
+        "schluesselkompetenzen_kategorien",
+        "werdegang",
+        "zertifikate",
+        "sprachen",
+        "publikationen",
+        "persoenliche_daten_liste",
+        "kurzprofil_saetze",
         "contact_email",
         "zielrolle",
     )
@@ -49,14 +57,92 @@ def test_build_context_has_required_keys() -> None:
         assert key in ctx
 
 
-def test_build_context_technologien_sorted_by_years() -> None:
+def test_build_context_kurzprofil_aus_profil() -> None:
+    profil = load_profile(EXAMPLE_PROFILE)
+    anf = load_requirements(EXAMPLE_REQ)
+    g = build_graph(profil)
+    psm = transform(g, anf)
+    ctx = _build_context(psm, profil, anf)
+    assert len(ctx["kurzprofil_saetze"]) >= 1
+    assert all(s != "" for s in ctx["kurzprofil_saetze"])
+
+
+def test_build_context_schluesselkompetenzen_kategorien_geordnet() -> None:
+    """Aus example.profile + leerer Zielgruppe → Standard-Reihenfolge."""
     profil = load_profile(EXAMPLE_PROFILE)
     anf = Anforderungen()
     g = build_graph(profil)
     psm = transform(g, anf)
     ctx = _build_context(psm, profil, anf)
-    years = [int(t["years"]) for t in ctx["technologien"]]
-    assert years == sorted(years, reverse=True)
+    kats = ctx["schluesselkompetenzen_kategorien"]
+    assert len(kats) >= 1
+    for kat in kats:
+        assert "key" in kat and "label" in kat and "eintraege" in kat
+        assert len(kat["eintraege"]) >= 1
+
+
+def test_build_context_werdegang_und_zertifikate() -> None:
+    profil = load_profile(EXAMPLE_PROFILE)
+    anf = load_requirements(EXAMPLE_REQ)
+    g = build_graph(profil)
+    psm = transform(g, anf)
+    ctx = _build_context(psm, profil, anf)
+    assert len(ctx["werdegang"]) >= 1
+    assert len(ctx["zertifikate"]) >= 1
+    assert len(ctx["sprachen"]) >= 2
+
+
+def test_build_context_auftraggeber_extern_hat_vorrang(tmp_path: Path) -> None:
+    """Wenn auftraggeber.extern gesetzt ist, nutzt _build_context diesen Wert
+    statt des internen label."""
+    content = """
+    branche IT { label: "IT" }
+    auftraggeber Echt {
+        label: "Echte Firma AG"
+        extern: "Bundesoberbehörde"
+    }
+    wissensgebiet wg_java { titel: "Java" reihenfolge: 1 Sprache: ["Java"] }
+    person P { title: "Dev" contact { email: "x@x.de" } }
+    projekt Proj {
+        title: "Test"
+        auftraggeber: Echt
+        branche: IT
+        periode: 2024-01 to today
+        rolle: "Architekt"
+    }
+    """
+    f = tmp_path / "p.profile"
+    f.write_text(content, encoding="utf-8")
+    profil = load_profile(f)
+    anf = Anforderungen()
+    g = build_graph(profil)
+    psm = transform(g, anf)
+    ctx = _build_context(psm, profil, anf)
+    proj_label = ctx["projekte"][0]["auftraggeber_label"]
+    assert proj_label == "Bundesoberbehörde"
+    assert "Echte Firma" not in proj_label
+
+
+def test_build_context_persoenliche_daten_label_value() -> None:
+    profil = load_profile(EXAMPLE_PROFILE)
+    anf = load_requirements(EXAMPLE_REQ)
+    g = build_graph(profil)
+    psm = transform(g, anf)
+    ctx = _build_context(psm, profil, anf)
+    pd_liste = ctx["persoenliche_daten_liste"]
+    assert len(pd_liste) >= 1
+    for pd in pd_liste:
+        assert "label" in pd and "value" in pd
+
+
+def test_build_context_wissensgebiete_sorted_by_reihenfolge() -> None:
+    profil = load_profile(EXAMPLE_PROFILE)
+    anf = Anforderungen()
+    g = build_graph(profil)
+    psm = transform(g, anf)
+    ctx = _build_context(psm, profil, anf)
+    reihenfolgen = [int(w["reihenfolge"]) for w in ctx["wissensgebiete"]]
+    assert reihenfolgen == sorted(reihenfolgen)
 
 
 def test_build_context_projekte_have_required_fields() -> None:
@@ -82,6 +168,61 @@ def test_generate_word_creates_docx(tmp_path: Path, template_path: Path) -> None
     generate_word_file(psm, profil, anf, out, template=template_path)
     assert out.exists()
     assert out.stat().st_size > 0
+
+
+def _profil_mit_foto(tmp_path: Path, foto: str) -> Path:
+    f = tmp_path / "foto.profile"
+    f.write_text(
+        f'person P {{ title: "Dev" foto: "{foto}" contact {{ email: "x@x.de" }} }}',
+        encoding="utf-8",
+    )
+    return f
+
+
+def _media_files(docx: Path) -> list[str]:
+    import zipfile
+
+    with zipfile.ZipFile(docx) as z:
+        return [n for n in z.namelist() if n.startswith("word/media/")]
+
+
+def test_generate_word_bettet_foto_ein(tmp_path: Path, template_path: Path) -> None:
+    import struct
+    import zlib
+
+    def chunk(typ: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + typ + data + struct.pack(">I", zlib.crc32(typ + data))
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 3, 4, 8, 0, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(b"\x00\x80\x80\x80" * 4))
+        + chunk(b"IEND", b"")
+    )
+    (tmp_path / "ich.png").write_bytes(png)
+    profil = load_profile(_profil_mit_foto(tmp_path, "ich.png"))
+    anf = Anforderungen()
+    psm = transform(build_graph(profil), anf)
+    out = tmp_path / "mit_foto.docx"
+    generate_word_file(psm, profil, anf, out, template=template_path)
+    assert len(_media_files(out)) == 1
+
+
+def test_generate_word_ohne_foto_kein_bild(tmp_path: Path, template_path: Path) -> None:
+    profil = load_profile(EXAMPLE_PROFILE)
+    anf = Anforderungen()
+    psm = transform(build_graph(profil), anf)
+    out = tmp_path / "ohne_foto.docx"
+    generate_word_file(psm, profil, anf, out, template=template_path)
+    assert _media_files(out) == []
+
+
+def test_generate_word_fehlendes_foto_bricht_ab(tmp_path: Path, template_path: Path) -> None:
+    profil = load_profile(_profil_mit_foto(tmp_path, "gibtsnicht.jpg"))
+    anf = Anforderungen()
+    psm = transform(build_graph(profil), anf)
+    with pytest.raises(FileNotFoundError, match="Foto"):
+        generate_word_file(psm, profil, anf, tmp_path / "x.docx", template=template_path)
 
 
 def test_generate_word_generic_no_req(tmp_path: Path, template_path: Path) -> None:

@@ -1,10 +1,37 @@
-# Profile Generator
+# Profile Generator (bewirb.es)
 
-**MDA-basierter Profil-Generator für Freiberufler-Bewerbungen**
+**Bewerbungs-Lifecycle-Tool — Profile pflegen und Bewerbungen ableiten.**
 
-Ausschreibungstext rein → maßgeschneidertes Word + PDF + HTML-Profil raus.
+Dieses Repository ist gleichzeitig ein **Principal-Level-Architektur-Showcase**:
+vollständige ARC42-Dokumentation, Architecture Decision Records und eine
+[COMPETENCIES.md](COMPETENCIES.md), die die abstrahierten Kernkompetenzen hinter
+dem System beschreibt.
 
-Dieses Repository ist gleichzeitig ein **Principal-Level-Architektur-Showcase**: vollständige ARC42-Dokumentation, Architecture Decision Records und eine `COMPETENCIES.md`, die die abstrahierten Kernkompetenzen hinter dem System beschreibt.
+> *Die Invarianten bleiben. Die Werkzeuge werden besser.*
+
+---
+
+## Was es ist
+
+Kein Ein-Schritt-Generator, sondern ein **Lifecycle-Tool mit zwei gleichwertigen Aktivitäten**:
+
+```
+╔══════════════════════════════╗   ╔══════════════════════════════╗
+║  PFLEGEN (kontinuierlich)    ║   ║  BEWERBEN (pro Angebot)      ║
+║                              ║   ║                              ║
+║  Import → Vervollständigen   ║   ║  Advisory → Positionieren    ║
+║  Anreichern → Anonymisieren  ║   ║  Zielgruppe → Generieren     ║
+╚══════════════╤═══════════════╝   ╚══════════════╤═══════════════╝
+               │                                  │
+               └──────────┬───────────────────────┘
+                          ↓
+                  .profile + Knowledge Layer
+                  (gemeinsamer Zustand)
+```
+
+Beide Aktivitäten lesen und schreiben auf denselben gemeinsamen Zustand und
+informieren sich gegenseitig: *Pflegen* liefert den Rohstoff, *Bewerben* zeigt
+was beim Pflegen fehlt oder besser formuliert werden muss.
 
 ---
 
@@ -13,11 +40,87 @@ Dieses Repository ist gleichzeitig ein **Principal-Level-Architektur-Showcase**:
 | Prinzip | Rolle im Projekt |
 |---|---|
 | **DDD** — Domain-Driven Design | Fundament: Ubiquitous Language, Bounded Contexts, Aggregates |
-| **MDD** — Model-Driven Development | Zwei TextX-DSLs → NetworkX-Graph → M2M/M2T-Transformationen |
+| **MDD** — Model-Driven Development | Drei TextX-DSLs → NetworkX-Graph → M2M/M2T-Transformationen |
 | **TDD** — Test-Driven Development | Tests parallel zur Implementierung, CI bei jedem Push |
-| **AISE** — AI-Supported SW Engineering | KI im Entwicklungsprozess: Code, Docs, Tests, Review |
 
 → Ausführlich: [COMPETENCIES.md](COMPETENCIES.md)
+
+---
+
+## Stand & Roadmap
+
+### M1 — Abgeschlossen
+Repository, ARC42-Dokumentation, TextX-Grammatiken, Core-Pipeline
+(Markdown + Word Generator, Extractor).
+
+### M2 — In Arbeit: Lifecycle-Tool-MVP
+
+```
+7.5 ✓ Knowledge Layer (Stufe 1, handgefertigte YAML-Daten)
+7.6 ✓ Knowledge Layer als DSL (grammar/knowledge.tx, ADR-012)
+8   ✓ Metamodell-Erweiterung (Persönliche Daten, Sprachen, Zertifikate,
+        Werdegang, Schlüsselkompetenzen, Zielgruppe, Auftraggeber.extern)
+9   ✓ Import-Tool (.docx → .profile DSL, scripts/import_profile.py)
+10  ✓ Datenbasis vervollständigen
+8a  ✓ Advisory Layer (Bewerbungsempfehlung, Portfolio-Scan)
+11  ◔ KI-Anreicherung (Modi kurzprofil/keywords/projekt fertig;
+        Web-Recherche offen)
+11a ◔ Anonymisierungs-Utility (Level 1 lokal-regelbasiert fertig;
+        Level 2/3 mit LLM offen)
+```
+
+**M2 fertig wenn:** das erste über die volle Pipeline (Import → Anreichern →
+Advisory → Generieren) erzeugte Profil ist versendet.
+
+Operativer Spickzettel mit allen CLI-Befehlen nach Szenarien:
+**[docs/kochbuch.md](docs/kochbuch.md)**.
+
+### M3 — Geplant: Intelligence & Positioning
+AI-Evaluator-Simulation, Agent-Ready Output (JSON-LD für AI-Recruiter-Bots),
+Style Learning aus Nutzer-Korrekturen, AI Governance als erstklassige
+Kompetenz im Metamodell.
+
+### M4 — Geplant: Web-App, HTML-Output & Multi-User
+
+**Eigene Web-Oberfläche** für den gesamten Lifecycle (Skeleton bereits unter `web/`):
+- FastAPI-Backend + Monaco-Editor für direkte `.profile`/`.req`-Bearbeitung
+- HTML-Generator als drittes Ausgabeformat — responsive, druckbar,
+  als Profillink teilbar (zeitlich begrenzte Sichtbarkeit)
+- Live-Preview während der Bearbeitung
+
+**Multi-User-Architektur:**
+- Pro-Nutzer-Datenisolation: jeder hat eigenen `.profile`, eigenen `.style`,
+  eigene `corrections/`-Korrektur-Historie
+- Eigene Stil-Präferenzen als portable `.style`-Datei (exportierbar, DSGVO-Portabilität)
+- Opt-in Community-Pool: anonymisierte **Stil-Muster** aus Korrekturen
+  (nicht Profilinhalt) fließen in einen gemeinsamen Knowledge Layer
+- Strikte Trennung von persönlichem und universellem Wissen (siehe Plan,
+  Querschnittsaspekt *Datenstrategie & Kollektives Lernen*)
+
+---
+
+## Architektur
+
+```
+grammar/profile.tx       ← M2-Metamodell für die Datenbasis
+grammar/requirements.tx  ← M2-Metamodell für Stellenanforderungen
+grammar/knowledge.tx     ← M2-Metamodell für Knowledge Layer (Phase 7.6, ADR-012)
+        │
+        ▼ codegen/codegen.py
+src/models.py (auto-generiert)
+        │
+data/<name>/<name>.profile  ×  job.req  ×  knowledge/*.knowledge
+        │
+        ▼ src/pim_to_psm.py (M2M: Graph-Transformation)
+PSM (maßgeschneidertes Profil)
+        │
+   ┌────┼────┐
+   ▼    ▼    ▼
+Markdown Word HTML (M4)
+```
+
+Vollständige Architekturdokumentation: [docs/arc42/](docs/arc42/)
+Architecture Decision Records: [docs/adr/](docs/adr/)
 
 ---
 
@@ -30,54 +133,63 @@ python -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env   # ANTHROPIC_API_KEY eintragen
 
-# Profil generieren (mit eigenen Daten)
-python generate_profile.py --profile data/mein.profile --req data/jobs/ausschreibung.req
+# Codegen (nach jeder Grammatik-Änderung)
+python codegen/codegen.py
 
-# Dokumentation bauen
-python scripts/build_docs.py
+# Word-Vorlage initial erstellen
+python scripts/create_template.py
+
+# Word-Profil aus Demo-Daten generieren
+python scripts/generate.py data/example/example.profile data/example/example_job.req `
+    --format word --output mein_profil.docx
 ```
+
+Alle weiteren Befehle (Import, Anreichern, Advisory, Anonymisierung) nach
+Arbeitsablauf gegliedert: **[docs/kochbuch.md](docs/kochbuch.md)**.
 
 ---
 
-## Architektur
+## Tests
 
-```
-grammar/profile.tx + requirements.tx   ← M2 Metamodelle
-        │
-        ▼ codegen/codegen.py
-src/models.py (auto-generiert)
-        │
-data/mein.profile (PIM)  ×  job.req (Anforderungen)
-        │
-        ▼ src/pim_to_psm.py (M2M: Graph + Claude API)
-job_tailored.profile (PSM)
-        │
-   ┌────┼────┐
-   ▼    ▼    ▼
-Word   HTML  Markdown
-```
-
-Vollständige Architekturdokumentation: [docs/arc42/](docs/arc42/)
-
----
-
-## Multi-User
-
-Das Tool ist daten-agnostisch. Eigene Daten einbringen:
 ```powershell
-python generate_profile.py --profile C:\meine-daten\ich.profile --req job.req
+# Schnelle Unit-Tests (kein API-Key nötig)
+pytest tests/ -m "not integration and not eval"
+
+# Mit Claude-API (benötigt ANTHROPIC_API_KEY)
+pytest tests/ -m integration
 ```
+
+Aktuell: **195 Unit-Tests grün**.
+
+---
+
+## Datenhoheit & Anonymisierung
+
+- Persönliche `.profile`- und `.req`-Dateien gehören **nicht** ins Repo
+  — `.gitignore` schützt sie aktiv
+- `data/example/` enthält nur anonymisierte Demo-Daten
+- `arbeitsdokumente/` ist gitignored (Quelldokumente, Auftraggeber-NDA-Material)
+- `src/models.py` und `src/graph_schema.py` sind **auto-generiert** von
+  `codegen/codegen.py` — nicht manuell bearbeiten
+- Alle Claude-API-Aufrufe laufen über Prompt-Templates in `prompts/*.md`
+
+`scripts/anonymize_doc.py` führt eine regelbasierte Lokal-Anonymisierung
+(Phase 11a Level 1) durch — Wörterbuch-Replace, striktes Telefon-Pattern,
+`public_domain`-Schutzliste — und schreibt ein Audit-Log mit allen
+Ersetzungen. Pflicht-Vorstufe für `enrich_profile.py --mode projekt`, das
+Kundendokumente nur als anonymisiertes Extrakt akzeptiert (`--preprocess`).
+LLM-gestützte Level 2/3 (semantische Bereinigung, strukturiertes Extrakt)
+sind in der Roadmap.
 
 ---
 
 ## Entwickelt mit
 
-- [TextX](https://textx.github.io/textX/) — DSL-Framework (Python-Äquivalent zu XText)
-- [NetworkX](https://networkx.org/) — Graph-Datenstruktur & Traversierung
-- [Claude API](https://docs.anthropic.com/) — KI-gestützte Extraktion & Textverfeinerung
-- [FastAPI](https://fastapi.tiangolo.com/) — Web-API
+- [TextX](https://textx.github.io/textX/) — DSL-Framework (Python-Äquivalent zu Xtext)
+- [NetworkX](https://networkx.org/) — Graph-Datenstruktur und Traversierung
+- [Pydantic](https://docs.pydantic.dev/) — typisierte Domain-Modelle aus Codegen
+- [Claude API](https://docs.anthropic.com/) — Extraktion, Anreicherung, Advisory
+- [python-docx / docxtpl](https://python-docx.readthedocs.io/) — Word-Generierung
+- [FastAPI](https://fastapi.tiangolo.com/) — Web-API (M4)
 - [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) — Dokumentation
 
----
-
-*Entwickelt nach dem AISE-Prinzip: Mensch entscheidet → KI implementiert → Mensch verifiziert.*

@@ -1,18 +1,36 @@
 // profile.tx — Profil-Metamodell (M2)
-// Ubiquitous Language: Profil, Projekterfahrung, Technologiekompetenz, Auftraggeber, Branche
+// Ubiquitous Language: Profil, Projekterfahrung, Wissensgebiet, Auftraggeber, Branche,
+//                      Sprache, Zertifikat, Werdegang, Schluesselkompetenzen, PersoenlicheDaten
 
 Profil:
     elements+=ProfilElement
 ;
 
 ProfilElement:
-    Person | Technologiekompetenz | Branche | Auftraggeber | Projekterfahrung | Ausbildung
+    Person | Branche | Auftraggeber | Projekterfahrung |
+    Ausbildung | Sprache | Zertifikat | Werdegang | Schluesselkompetenzen |
+    WissenschaftlichesInteresse | Wissensgebiet | Publikation
 ;
 
 Person:
     'person' name=ID '{'
         'title:' title=STRING
+        ('qualifikation:' qualifikation=STRING)?
+        // Pfad zum Bewerbungsfoto, relativ zur .profile-Datei (oder absolut).
+        ('foto:' foto=STRING)?
         contact=Kontakt
+        ('kurzprofil:' kurzprofil=STRING)?
+        (persoenlicheDaten=PersoenlicheDaten)?
+    '}'
+;
+
+PersoenlicheDaten:
+    'persoenlicheDaten' '{'
+        ('geburtsdatum:'         geburtsdatum=STRING)?
+        ('geburtsort:'           geburtsort=STRING)?
+        ('staatsangehoerigkeit:' staatsangehoerigkeit=STRING)?
+        ('familienstand:'        familienstand=STRING)?
+        ('kinder:'               kinder=STRING)?
     '}'
 ;
 
@@ -20,29 +38,14 @@ Kontakt:
     'contact' '{'
         'email:' email=STRING
         ('phone:' phone=STRING)?
+        ('festnetz:' festnetz=STRING)?
+        ('strasse:' strasse=STRING)?
+        ('plz_ort:' plz_ort=STRING)?
         ('location:' location=STRING)?
         ('website:' website=STRING)?
         ('linkedin:' linkedin=STRING)?
         ('github:' github=STRING)?
     '}'
-;
-
-Technologiekompetenz:
-    'technology' name=ID '{'
-        'category:' category=Kategorie
-        'proficiency:' proficiency=Proficiency
-        'years:' years=INT
-        ('keywords:' '[' keywords+=STRING[','] ']')?
-    '}'
-;
-
-Kategorie:
-    'Programmiersprache' | 'Framework' | 'Datenbank' | 'Cloud' |
-    'Werkzeug' | 'Methodik' | 'Plattform' | 'Protokoll'
-;
-
-Proficiency:
-    'Experte' | 'Fortgeschritten' | 'Grundkenntnisse'
 ;
 
 Branche:
@@ -51,13 +54,26 @@ Branche:
     '}'
 ;
 
+// Auftraggeber: label ist der echte Name (intern), extern ist der für
+// extern-Dokumente verwendete Sektor-/Beschreibungs-Begriff
+// (z.B. "Bundesoberbehörde im Finanzaufsichtsbereich"). Wenn extern
+// gesetzt ist, nutzt der Word-Generator standardmäßig diesen Wert;
+// sonst fällt er auf label zurück. Diese Trennung erlaubt eine
+// einzige Wahrheits-.profile-Datei für intern und extern.
 Auftraggeber:
     'auftraggeber' name=ID '{'
         'label:' label=STRING
         ('location:' location=STRING)?
+        ('extern:'   extern=STRING)?
+        ('interna:'  interna=STRING)?
     '}'
 ;
 
+// Projekterfahrung.uses verweist auf Wissensgebiete (G3 Migration Phase 8b,
+// 2026-05-31): jedes Projekt assoziiert sich mit einem oder mehreren der
+// kumulativ aufgebauten Wissens-Cluster. Granularer als Wissensgebiet ist
+// pro-Projekt-Markierung nicht sinnvoll; konkrete Sprachen/Frameworks
+// stehen im Description-Text und in keywords.
 Projekterfahrung:
     'projekt' name=ID '{'
         'title:' title=STRING
@@ -65,7 +81,7 @@ Projekterfahrung:
         'branche:' branche=[Branche]
         'periode:' start=YearMonth 'to' end=YearMonthOrToday
         'rolle:' rolle=STRING
-        ('uses:' '[' uses+=[Technologiekompetenz][','] ']')?
+        ('uses:' '[' uses+=[Wissensgebiet][','] ']')?
         ('keywords:' '[' keywords+=STRING[','] ']')?
         ('description:' description=STRING)?
         ('achievements:' '[' achievements+=STRING[','] ']')?
@@ -87,4 +103,98 @@ Ausbildung:
         'periode:' start=YearMonth 'to' end=YearMonthOrToday
         ('abschluss:' abschluss=STRING)?
     '}'
+;
+
+Sprache:
+    'sprache' name=ID '{'
+        'bezeichnung:' bezeichnung=STRING
+        'level:' level=SprachenLevel
+    '}'
+;
+
+SprachenLevel:
+    'Muttersprache' | 'Verhandlungssicher' | 'Gut' | 'Grundkenntnisse'
+;
+
+Zertifikat:
+    'zertifikat' name=ID '{'
+        'titel:'      titel=STRING
+        'aussteller:' aussteller=STRING
+        'jahr:'       jahr=INT
+        ('url:'       url=STRING)?
+    '}'
+;
+
+Werdegang:
+    'werdegang' name=ID '{'
+        'titel:'       titel=STRING
+        'arbeitgeber:' arbeitgeber=STRING
+        'periode:'     start=YearMonth 'to' end=YearMonthOrToday
+        ('beschreibung:' beschreibung=STRING)?
+    '}'
+;
+
+// Schluesselkompetenzen: vier Kategorien (Phase 8b G3 Migration —
+// `technologie` und `spezialgebiet` raus, da redundant zur neuen
+// Wissensgebiet-Struktur). Alle Kategorien optional.
+// pim_to_psm wählt aus, gewichtet, benennt je Zielgruppe (Phase 8 Pipeline).
+Schluesselkompetenzen:
+    'schluesselkompetenzen' '{'
+        ('methodenkompetenz:'       '[' methodenkompetenz+=STRING[','] ']')?
+        ('fachkompetenz:'           '[' fachkompetenz+=STRING[','] ']')?
+        ('fuehrungkompetenz:'       '[' fuehrungkompetenz+=STRING[','] ']')?
+        ('programmierparadigmen:'   '[' programmierparadigmen+=STRING[','] ']')?
+    '}'
+;
+
+// WissenschaftlichesInteresse (G4 in Phase 8b): Sektion „Wissenschaftliche
+// Interessen" — Senior-Geste, zeigt intellektuelle Tiefe / aktuelles Lernen
+// ohne Belege zu erfordern. Migrierbar zu „Publikationen" (Phase 13)
+// sobald Vorträge/Blog dazukommen.
+WissenschaftlichesInteresse:
+    'interesse' name=ID '{'
+        'stichwort:' stichwort=STRING
+    '}'
+;
+
+// Wissensgebiet (G3 in Phase 8b): IT-Know-How strukturiert als kumulativ
+// aufgebaute Wissens-Cluster mit Subkategorien (Sprache, Framework, …) und
+// Architekturstil-Halbsatz pro Gebiet. Reihenfolge = chronologische
+// Aneignung. Ersetzt die flache Technologiekompetenz-Liste in Sektion 3
+// und das alte Schluesselkompetenzen.technologie/spezialgebiet.
+Wissensgebiet:
+    'wissensgebiet' name=ID '{'
+        'titel:'            titel=STRING
+        'reihenfolge:'      reihenfolge=INT
+        ('architekturstil:' architekturstil=STRING)?
+        kategorien+=Subkategorie
+    '}'
+;
+
+Subkategorie:
+    typ=SubkategorieTyp ':' '[' items+=STRING[','] ']'
+;
+
+SubkategorieTyp:
+    'Sprache' | 'Grammatik' | 'Framework' | 'Persistenz' | 'Schnittstellen' |
+    'Web-UI' | 'Datenbank' | 'Plattform' | 'Modellierung' | 'Dokumentation' |
+    'Test' | 'Werkzeug' | 'Agent' | 'Computer-Algebra' | 'Laufzeitumgebung' |
+    'Container-Dienste' | 'Methodik'
+;
+
+Publikation:
+    'publikation' name=ID '{'
+        'titel:'  titel=STRING
+        'jahr:'   jahr=INT
+        ('typ:'          typ=STRING)?
+        ('beschreibung:' beschreibung=STRING)?
+        ('url:'          url=STRING)?
+    '}'
+;
+
+// Zeilen-Kommentare (analog grammar/knowledge.tx). Erlaubt es, .profile-
+// Dateien mit Quellen-Verweisen oder Migrations-Hinweisen zu annotieren,
+// ohne die Inhalte zu verfälschen.
+Comment:
+    /\/\/.*$/
 ;

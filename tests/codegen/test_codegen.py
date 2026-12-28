@@ -37,19 +37,27 @@ def test_codegen_exits_zero(generated: dict[str, str]) -> None:
 
 def test_models_py_header(generated: dict[str, str]) -> None:
     assert "AUTO-GENERATED" in generated["models"]
-    assert "grammar/profile.tx" in generated["models"]
+    assert "profile.tx" in generated["models"]
+    assert "knowledge.tx" in generated["models"]
     assert "BaseModel" in generated["models"]
 
 
 def test_models_py_contains_domain_classes(generated: dict[str, str]) -> None:
     for cls in (
         "Projekterfahrung",
-        "Technologiekompetenz",
+        "Wissensgebiet",
+        "Subkategorie",
         "Person",
         "Auftraggeber",
         "Branche",
         "Ausbildung",
     ):
+        assert cls in generated["models"], f"{cls} fehlt in models.py"
+
+
+def test_models_py_contains_knowledge_classes(generated: dict[str, str]) -> None:
+    """Phase 7.6: Knowledge-Entitäten sind in models.py vorhanden."""
+    for cls in ("Technology", "TechnologyRelation", "RoleProfile", "Preference"):
         assert cls in generated["models"], f"{cls} fehlt in models.py"
 
 
@@ -60,7 +68,7 @@ def test_models_py_is_valid_python(generated: dict[str, str]) -> None:
 def test_graph_schema_node_types(generated: dict[str, str]) -> None:
     assert "NODE_TYPES" in generated["graph_schema"]
     assert "Projekterfahrung" in generated["graph_schema"]
-    assert "Technologiekompetenz" in generated["graph_schema"]
+    assert "Wissensgebiet" in generated["graph_schema"]
 
 
 def test_graph_schema_is_valid_python(generated: dict[str, str]) -> None:
@@ -72,7 +80,7 @@ def test_web_schemas_response_classes(generated: dict[str, str]) -> None:
         "ProjekerfahrungResponse" in generated["web_schemas"]
         or "ProjekterfahrungResponse" in generated["web_schemas"]
     )
-    assert "TechnologiekompetenzResponse" in generated["web_schemas"]
+    assert "WissensgebietResponse" in generated["web_schemas"]
 
 
 def test_web_schemas_is_valid_python(generated: dict[str, str]) -> None:
