@@ -53,32 +53,36 @@ was beim Pflegen fehlt oder besser formuliert werden muss.
 Repository, ARC42-Dokumentation, TextX-Grammatiken, Core-Pipeline
 (Markdown + Word Generator, Extractor).
 
-### M2 — In Arbeit: Lifecycle-Tool-MVP
+### M2 — Abgeschlossen (28.12.2026, Tag `m2`): Lifecycle-Tool-MVP
 
 ```
 7.5 ✓ Knowledge Layer (Stufe 1, handgefertigte YAML-Daten)
 7.6 ✓ Knowledge Layer als DSL (grammar/knowledge.tx, ADR-012)
 8   ✓ Metamodell-Erweiterung (Persönliche Daten, Sprachen, Zertifikate,
         Werdegang, Schlüsselkompetenzen, Zielgruppe, Auftraggeber.extern)
+8b  ✓ Wissensgebiete statt Technologiekompetenzen (Projekte verweisen auf
+        Wissensgebiete; IT-Know-How im Word pro Gebiet), Bewerbungsfoto
 9   ✓ Import-Tool (.docx → .profile DSL, scripts/import_profile.py)
 10  ✓ Datenbasis vervollständigen
 8a  ✓ Advisory Layer (Bewerbungsempfehlung, Portfolio-Scan)
-11  ◔ KI-Anreicherung (Modi kurzprofil/keywords/projekt fertig;
-        Web-Recherche offen)
-11a ◔ Anonymisierungs-Utility (Level 1 lokal-regelbasiert fertig;
-        Level 2/3 mit LLM offen)
+11  ✓ KI-Anreicherung (Modi kurzprofil/projekt)
+11a ✓ Anonymisierungs-Utility (Level 1, lokal und regelbasiert)
 ```
 
-**M2 fertig wenn:** das erste über die volle Pipeline (Import → Anreichern →
-Advisory → Generieren) erzeugte Profil ist versendet.
+**Done-Kriterium erfüllt:** `advise.py --scan angebote/` rankt alle vorhandenen
+Angebote, und das erste maßgeschneiderte Profil ist versendet.
+
+Offen aus M2 (nicht blockierend): Web-Recherche für die Anreicherung,
+LLM-gestützte Anonymisierung (Level 2/3), Job-Aggregator, ESCO als
+Begriffsquelle, schärfere Advisory-Treffer.
 
 Operativer Spickzettel mit allen CLI-Befehlen nach Szenarien:
 **[docs/kochbuch.md](docs/kochbuch.md)**.
 
-### M3 — Geplant: Intelligence & Positioning
-AI-Evaluator-Simulation, Agent-Ready Output (JSON-LD für AI-Recruiter-Bots),
-Style Learning aus Nutzer-Korrekturen, AI Governance als erstklassige
-Kompetenz im Metamodell.
+### M3 — Als Nächstes: Intelligence & Positioning
+Empfohlene Reihenfolge: AI-Evaluator-Simulation als Quality Gate vor dem
+Versand → Agent-Ready Output (JSON-LD für AI-Recruiter-Bots) → Style Learning
+aus Nutzer-Korrekturen → AI Governance als erstklassige Kompetenz im Metamodell.
 
 ### M4 — Geplant: Web-App, HTML-Output & Multi-User
 
@@ -109,7 +113,7 @@ grammar/knowledge.tx     ← M2-Metamodell für Knowledge Layer (Phase 7.6, ADR-
         ▼ codegen/codegen.py
 src/models.py (auto-generiert)
         │
-data/<name>/<name>.profile  ×  job.req  ×  knowledge/*.knowledge
+data/<name>/<name>.profile  ×  angebote/<angebot>/<angebot>.req  ×  knowledge/*.knowledge
         │
         ▼ src/pim_to_psm.py (M2M: Graph-Transformation)
 PSM (maßgeschneidertes Profil)
@@ -144,6 +148,15 @@ python scripts/generate.py data/example/example.profile data/example/example_job
     --format word --output mein_profil.docx
 ```
 
+Pro Bewerbung gibt es einen Ordner `angebote/<angebot>/` mit Ausschreibung,
+`.req`, Profil und Anschreiben. Die Ausschreibung darf Text, HTML oder eine
+E-Mail (`.eml`) sein:
+
+```powershell
+python scripts/extract.py angebote/<angebot>/<angebot>.txt   # → <angebot>.req
+python scripts/advise.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req
+```
+
 Alle weiteren Befehle (Import, Anreichern, Advisory, Anonymisierung) nach
 Arbeitsablauf gegliedert: **[docs/kochbuch.md](docs/kochbuch.md)**.
 
@@ -159,7 +172,7 @@ pytest tests/ -m "not integration and not eval"
 pytest tests/ -m integration
 ```
 
-Aktuell: **195 Unit-Tests grün**.
+Aktuell: **227 Unit-Tests grün** (dazu Snapshot-Tests; CI prüft lint und test bei jedem Push).
 
 ---
 
@@ -168,10 +181,15 @@ Aktuell: **195 Unit-Tests grün**.
 - Persönliche `.profile`- und `.req`-Dateien gehören **nicht** ins Repo
   — `.gitignore` schützt sie aktiv
 - `data/example/` enthält nur anonymisierte Demo-Daten
-- `arbeitsdokumente/` ist gitignored (Quelldokumente, Auftraggeber-NDA-Material)
+- Ebenfalls gitignored: `arbeitsdokumente/` (Quelldokumente, Auftraggeber-NDA-Material),
+  `angebote/` (Bewerbungen), `zertifikate/` (Zeugnisse), `images/` (Fotos) und die
+  echte `anonymize_config.yaml` (Vorlage: `anonymize_config.yaml.example`)
 - `src/models.py` und `src/graph_schema.py` sind **auto-generiert** von
   `codegen/codegen.py` — nicht manuell bearbeiten
-- Alle Claude-API-Aufrufe laufen über Prompt-Templates in `prompts/*.md`
+- Alle Claude-API-Aufrufe laufen über Prompt-Templates in `prompts/*.md`;
+  die Templates nennen keine realen Auftraggeber (ein Test wacht darüber)
+- Hat ein Auftraggeber im Profil einen Sektor-Begriff (`extern`), geht an die
+  API nur dieser Begriff, nicht der Name
 
 `scripts/anonymize_doc.py` führt eine regelbasierte Lokal-Anonymisierung
 (Phase 11a Level 1) durch — Wörterbuch-Replace, striktes Telefon-Pattern,
