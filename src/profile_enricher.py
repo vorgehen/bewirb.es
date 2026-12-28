@@ -27,6 +27,7 @@ from anthropic.types import TextBlock
 from dotenv import load_dotenv
 
 from src.data_loader import Profil
+from src.dsl_writer import dsl_string, dsl_string_list, find_block, write_validated
 
 PROMPT_KURZPROFIL = Path(__file__).parent.parent / "prompts" / "generate_kurzprofil.md"
 PROMPT_PROJEKT = Path(__file__).parent.parent / "prompts" / "enrich_projekt.md"
@@ -140,24 +141,23 @@ _KURZPROFIL_LINE_RE = re.compile(r'^(\s*kurzprofil:\s*)"(?:[^"\\]|\\.)*"', re.MU
 
 def _escape_dsl_string(s: str) -> str:
     """Escaped doppelte Anführungszeichen und Backslashes für TextX-Strings."""
-    return s.replace("\\", "\\\\").replace('"', '\\"')
+    return dsl_string(s)[1:-1]
 
 
 def update_kurzprofil_in_profile(profile_path: Path, neues_kurzprofil: str) -> bool:
     """Aktualisiert das kurzprofil-Feld im person-Block der .profile-Datei.
 
     Gibt True zurück, wenn ein Eintrag aktualisiert wurde, False sonst.
-    Schreibt die Datei in-place.
+    Der neue Inhalt wird gegen die Grammatik geprüft und erst dann atomar
+    geschrieben (DslValidationError lässt die Datei unverändert).
     """
     content = profile_path.read_text(encoding="utf-8")
-    escaped = _escape_dsl_string(neues_kurzprofil)
-    new_line = rf'\1"{escaped}"'
-
-    if _KURZPROFIL_LINE_RE.search(content):
-        new_content = _KURZPROFIL_LINE_RE.sub(new_line, content, count=1)
-        profile_path.write_text(new_content, encoding="utf-8")
-        return True
-    return False
+    if not _KURZPROFIL_LINE_RE.search(content):
+        return False
+    literal = dsl_string(neues_kurzprofil)
+    new_content = _KURZPROFIL_LINE_RE.sub(lambda m: m.group(1) + literal, content, count=1)
+    write_validated(profile_path, new_content, "profile.tx")
+    return True
 
 
 # ─── Mode projekt ──────────────────────────────────────────────────────────
@@ -236,18 +236,12 @@ def enrich_projekt(profil: Profil, projekt_id: str, extrakt: str) -> ProjektVors
     return ProjektVorschlag(description=description, achievements=achievements)
 
 
-# Findet einen projekt-Block mit gegebener ID. Greift weil DSL-Blöcke
-# verschachtelte {} nicht enthalten (alle Felder sind flach).
-def _projekt_block_re(projekt_id: str) -> re.Pattern[str]:
-    escaped_id = re.escape(projekt_id)
-    return re.compile(
-        rf"(projekt\s+{escaped_id}\s*\{{)([^}}]*?)(\}})",
-        re.DOTALL,
-    )
-
-
-_DESC_LINE_RE = re.compile(r'^(\s*description:\s*)"(?:[^"\\]|\\.)*"', re.MULTILINE)
-_ACHIEVEMENTS_LINE_RE = re.compile(r"^(\s*achievements:\s*)\[[^\]]*\]", re.MULTILINE)
+_STRING = r'"(?:[^"\\]|\\.)*"'
+_DESC_LINE_RE = re.compile(rf"^(\s*description:\s*){_STRING}", re.MULTILINE)
+# String-bewusst: ein `]` innerhalb eines achievements-Texts beendet die Liste nicht.
+_ACHIEVEMENTS_LINE_RE = re.compile(
+    rf"^(\s*achievements:\s*)\[(?:[^\]\"]|{_STRING})*\]", re.MULTILINE
+)
 
 
 def update_projekt_in_profile(
@@ -256,37 +250,36 @@ def update_projekt_in_profile(
     """Aktualisiert description und/oder achievements eines Projekt-Blocks
     in-place. Wenn ein Feld leer ist, wird es nicht überschrieben.
 
-    Gibt True zurück, wenn mindestens ein Feld aktualisiert wurde.
+    Gibt True zurück, wenn mindestens ein Feld aktualisiert wurde. Der neue
+    Inhalt wird gegen die Grammatik geprüft und erst dann atomar geschrieben
+    (DslValidationError lässt die Datei unverändert).
     """
     content = profile_path.read_text(encoding="utf-8")
-    block_re = _projekt_block_re(projekt_id)
-    match = block_re.search(content)
-    if match is None:
+    block = find_block(content, "projekt", projekt_id)
+    if block is None:
         return False
-    prefix, body, suffix = match.groups()
-    new_body = body
+    start, end = block
+    new_body = content[start:end]
     changed = False
 
     if vorschlag.description:
-        escaped = _escape_dsl_string(vorschlag.description)
-        # Falls description-Zeile fehlt: einfügen vor dem schließenden }
+        literal = dsl_string(vorschlag.description)
         if _DESC_LINE_RE.search(new_body):
-            new_body = _DESC_LINE_RE.sub(rf'\1"{escaped}"', new_body, count=1)
+            new_body = _DESC_LINE_RE.sub(lambda m: m.group(1) + literal, new_body, count=1)
         else:
-            new_body = new_body.rstrip("\n") + f'\n    description: "{escaped}"\n'
+            new_body = new_body.rstrip() + f"\n    description: {literal}\n"
         changed = True
 
     if vorschlag.achievements:
-        items = ", ".join(f'"{_escape_dsl_string(a)}"' for a in vorschlag.achievements)
+        items = dsl_string_list(vorschlag.achievements)
         if _ACHIEVEMENTS_LINE_RE.search(new_body):
-            new_body = _ACHIEVEMENTS_LINE_RE.sub(rf"\1[{items}]", new_body, count=1)
+            new_body = _ACHIEVEMENTS_LINE_RE.sub(lambda m: m.group(1) + items, new_body, count=1)
         else:
-            new_body = new_body.rstrip("\n") + f"\n    achievements: [{items}]\n"
+            new_body = new_body.rstrip() + f"\n    achievements: {items}\n"
         changed = True
 
     if not changed:
         return False
 
-    new_content = content[: match.start()] + prefix + new_body + suffix + content[match.end() :]
-    profile_path.write_text(new_content, encoding="utf-8")
+    write_validated(profile_path, content[:start] + new_body + content[end:], "profile.tx")
     return True

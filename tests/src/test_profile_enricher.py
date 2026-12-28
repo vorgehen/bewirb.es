@@ -125,7 +125,8 @@ def test_strip_artifacts_laesst_plain_text_unveraendert() -> None:
 
 def test_escape_dsl_string_entwertet_quotes_und_backslash() -> None:
     assert _escape_dsl_string('Er sagte: "Hallo"') == 'Er sagte: \\"Hallo\\"'
-    assert _escape_dsl_string("Pfad: C:\\users") == "Pfad: C:\\\\users"
+    # TextX kennt nur \\" als Escape — ein Backslash bleibt wörtlich stehen
+    assert _escape_dsl_string("Pfad: C:\\users") == "Pfad: C:\\users"
 
 
 def test_update_kurzprofil_in_profile_aktualisiert(tmp_path: Path) -> None:
