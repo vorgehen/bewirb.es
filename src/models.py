@@ -9,6 +9,7 @@ class Person(BaseModel):
     name: str = ""
     title: str = ""
     qualifikation: str = ""
+    foto: str = ""
     contact: Kontakt
     kurzprofil: str = ""
     persoenlicheDaten: PersoenlicheDaten | None = None

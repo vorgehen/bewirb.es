@@ -170,6 +170,61 @@ def test_generate_word_creates_docx(tmp_path: Path, template_path: Path) -> None
     assert out.stat().st_size > 0
 
 
+def _profil_mit_foto(tmp_path: Path, foto: str) -> Path:
+    f = tmp_path / "foto.profile"
+    f.write_text(
+        f'person P {{ title: "Dev" foto: "{foto}" contact {{ email: "x@x.de" }} }}',
+        encoding="utf-8",
+    )
+    return f
+
+
+def _media_files(docx: Path) -> list[str]:
+    import zipfile
+
+    with zipfile.ZipFile(docx) as z:
+        return [n for n in z.namelist() if n.startswith("word/media/")]
+
+
+def test_generate_word_bettet_foto_ein(tmp_path: Path, template_path: Path) -> None:
+    import struct
+    import zlib
+
+    def chunk(typ: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + typ + data + struct.pack(">I", zlib.crc32(typ + data))
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 3, 4, 8, 0, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(b"\x00\x80\x80\x80" * 4))
+        + chunk(b"IEND", b"")
+    )
+    (tmp_path / "ich.png").write_bytes(png)
+    profil = load_profile(_profil_mit_foto(tmp_path, "ich.png"))
+    anf = Anforderungen()
+    psm = transform(build_graph(profil), anf)
+    out = tmp_path / "mit_foto.docx"
+    generate_word_file(psm, profil, anf, out, template=template_path)
+    assert len(_media_files(out)) == 1
+
+
+def test_generate_word_ohne_foto_kein_bild(tmp_path: Path, template_path: Path) -> None:
+    profil = load_profile(EXAMPLE_PROFILE)
+    anf = Anforderungen()
+    psm = transform(build_graph(profil), anf)
+    out = tmp_path / "ohne_foto.docx"
+    generate_word_file(psm, profil, anf, out, template=template_path)
+    assert _media_files(out) == []
+
+
+def test_generate_word_fehlendes_foto_bricht_ab(tmp_path: Path, template_path: Path) -> None:
+    profil = load_profile(_profil_mit_foto(tmp_path, "gibtsnicht.jpg"))
+    anf = Anforderungen()
+    psm = transform(build_graph(profil), anf)
+    with pytest.raises(FileNotFoundError, match="Foto"):
+        generate_word_file(psm, profil, anf, tmp_path / "x.docx", template=template_path)
+
+
 def test_generate_word_generic_no_req(tmp_path: Path, template_path: Path) -> None:
     profil = load_profile(EXAMPLE_PROFILE)
     anf = Anforderungen()

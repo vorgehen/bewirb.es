@@ -9,7 +9,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
-from docxtpl import DocxTemplate, Listing
+from docxtpl import DocxTemplate, InlineImage, Listing
 
 from src.data_loader import Anforderungen, Profil
 
@@ -211,10 +211,18 @@ def create_default_template(output: Path) -> None:
         style = doc.styles[f"Heading {level}"]
         style.font.color.rgb = RGBColor(0, 0, 0)
 
-    # ─── 1. Kopf (2 Spalten ohne Rahmen) ───────────────────────────────────
-    header_table = doc.add_table(rows=1, cols=2)
+    # ─── 1. Kopf (3 Spalten ohne Rahmen: Name | Kontakt | Foto) ────────────
+    header_table = doc.add_table(rows=1, cols=3)
     lc = header_table.rows[0].cells[0]
     rc = header_table.rows[0].cells[1]
+    fc = header_table.rows[0].cells[2]
+
+    # Rechte Spalte: Foto (leer, wenn das Profil keins trägt)
+    p_foto = fc.paragraphs[0]
+    p_foto.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    p_foto.paragraph_format.space_before = Pt(0)
+    p_foto.paragraph_format.space_after = Pt(0)
+    p_foto.add_run("{{ foto }}")
 
     # Linke Spalte: Überschrift + Name + Qualifikation
     p_title = lc.paragraphs[0]
@@ -262,8 +270,9 @@ def create_default_template(output: Path) -> None:
     _rc("{%p endif %}")
 
     for row in header_table.rows:
-        row.cells[0].width = Cm(8.0)
-        row.cells[1].width = Cm(8.5)
+        row.cells[0].width = Cm(5.0)
+        row.cells[1].width = Cm(7.8)
+        row.cells[2].width = Cm(3.7)
     _remove_borders(header_table)
 
     # ─── 2. Kurzprofil ─────────────────────────────────────────────────────
@@ -678,6 +687,19 @@ def _build_context(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) -> 
     }
 
 
+FOTO_BREITE = Cm(3.5)
+
+
+def _foto(doc: DocxTemplate, foto: str) -> InlineImage | str:
+    """Bewerbungsfoto als InlineImage; leer, wenn das Profil keins trägt."""
+    if not foto:
+        return ""
+    path = Path(foto)
+    if not path.is_file():
+        raise FileNotFoundError(f"Foto nicht gefunden: {path}")
+    return InlineImage(doc, str(path), width=FOTO_BREITE)
+
+
 def generate_word_file(
     psm: nx.DiGraph[str],
     profil: Profil,
@@ -691,5 +713,6 @@ def generate_word_file(
     context = _build_context(psm, profil, anf)
     context["filename"] = output.name
     context["today_date"] = date.today().strftime("%d.%m.%Y")
+    context["foto"] = _foto(doc, profil.person.foto)
     doc.render(context)
     doc.save(str(output))

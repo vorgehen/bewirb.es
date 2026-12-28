@@ -142,6 +142,26 @@ def test_load_profile_publikationen() -> None:
     assert pub.url != ""
 
 
+def test_load_profile_foto_relativ_zur_profildatei(tmp_path: Path) -> None:
+    """Ein relativer Foto-Pfad wird gegen das Verzeichnis der .profile-Datei aufgelöst."""
+    (tmp_path / "bilder").mkdir()
+    (tmp_path / "bilder" / "ich.jpg").write_bytes(b"x")
+    sub = tmp_path / "daten"
+    sub.mkdir()
+    f = sub / "p.profile"
+    f.write_text(
+        'person P { title: "Dev" foto: "../bilder/ich.jpg" contact { email: "x@x.de" } }',
+        encoding="utf-8",
+    )
+    profil = load_profile(f)
+    assert Path(profil.person.foto) == (tmp_path / "bilder" / "ich.jpg").resolve()
+
+
+def test_load_profile_ohne_foto_leer() -> None:
+    profil = load_profile(EXAMPLE_PROFILE)
+    assert profil.person.foto == ""
+
+
 def test_load_requirements_zielgruppe_geladen(tmp_path: Path) -> None:
     content = """
     requirements R {

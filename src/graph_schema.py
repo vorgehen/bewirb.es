@@ -32,6 +32,7 @@ PERSON_ATTRS: list[str] = [
     "name",
     "title",
     "qualifikation",
+    "foto",
     "contact",
     "kurzprofil",
     "persoenlicheDaten",

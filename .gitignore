@@ -40,3 +40,16 @@ build/
 # Windows
 Thumbs.db
 desktop.ini
+
+# Persönliche Unterlagen — nie ins Repo
+# (alles unter data/ außer den anonymisierten Demo-Daten)
+data/*
+!data/example/
+images/
+angebote/
+zertifikate/
+arbeitsdokumente/
+archiv_backup/
+/profil_*.md
+/profil_*.docx
+deploy_vorgehen.ps1

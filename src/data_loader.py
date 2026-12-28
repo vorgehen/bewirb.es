@@ -54,7 +54,15 @@ class Anforderungen(BaseModel):
     expires: str = ""
 
 
-def _to_person(obj: Any) -> Person:
+def _resolve_foto(foto: str | None, profile_dir: Path) -> str:
+    """Löst einen relativen Foto-Pfad gegen das Verzeichnis der .profile-Datei auf."""
+    if not foto:
+        return ""
+    p = Path(foto)
+    return str(p if p.is_absolute() else (profile_dir / p).resolve())
+
+
+def _to_person(obj: Any, profile_dir: Path) -> Person:
     c = obj.contact
     pd_obj = obj.persoenlicheDaten
     persoenliche_daten: PersoenlicheDaten | None = None
@@ -70,6 +78,7 @@ def _to_person(obj: Any) -> Person:
         name=obj.name or "",
         title=obj.title or "",
         qualifikation=obj.qualifikation or "",
+        foto=_resolve_foto(obj.foto, profile_dir),
         contact=Kontakt(
             email=c.email or "",
             phone=c.phone or "",
@@ -233,7 +242,7 @@ def load_profile(path: Path) -> Profil:
             a = _to_auftraggeber(elem)
             auftraggeber_map[a.name] = a
         elif cls_name == "Person":
-            person = _to_person(elem)
+            person = _to_person(elem, path.resolve().parent)
         elif cls_name == "Ausbildung":
             ausbildungen.append(_to_ausbildung(elem))
         elif cls_name == "Sprache":

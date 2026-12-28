@@ -9,6 +9,7 @@ class PersonResponse(BaseModel):
     name: str = ""
     title: str = ""
     qualifikation: str = ""
+    foto: str = ""
     contact: KontaktResponse
     kurzprofil: str = ""
     persoenlicheDaten: PersoenlicheDatenResponse | None = None

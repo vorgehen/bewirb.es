@@ -240,6 +240,28 @@ def test_kontakt_festnetz_optional(profile_mm: Any, tmp_path: Path) -> None:
     assert not p2.contact.festnetz
 
 
+def test_person_foto_optional(profile_mm: Any, tmp_path: Path) -> None:
+    """Person kann optional einen Pfad zu einem Foto tragen."""
+    content = """
+    person Mit {
+        title: "Dev"
+        qualifikation: "Diplom"
+        foto: "bilder/ich.jpg"
+        contact { email: "x@x.de" }
+    }
+    person Ohne {
+        title: "Dev"
+        contact { email: "y@y.de" }
+    }
+    """
+    f = tmp_path / "f.profile"
+    f.write_text(content, encoding="utf-8")
+    model = profile_mm.model_from_file(str(f))
+    persons = {e.name: e for e in model.elements if e.__class__.__name__ == "Person"}
+    assert persons["Mit"].foto == "bilder/ich.jpg"
+    assert not persons["Ohne"].foto
+
+
 def test_sprache_parses_and_level_enum_enforced(profile_mm: Any, tmp_path: Path) -> None:
     content = """
     sprache deutsch {

@@ -16,6 +16,8 @@ Person:
     'person' name=ID '{'
         'title:' title=STRING
         ('qualifikation:' qualifikation=STRING)?
+        // Pfad zum Bewerbungsfoto, relativ zur .profile-Datei (oder absolut).
+        ('foto:' foto=STRING)?
         contact=Kontakt
         ('kurzprofil:' kurzprofil=STRING)?
         (persoenlicheDaten=PersoenlicheDaten)?
