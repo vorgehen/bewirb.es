@@ -237,3 +237,29 @@ def test_anonymize_documents_e2e(tmp_path: Path) -> None:
     assert "intern.example.de" not in text
     assert "[EMAIL]" in text and "[Bank]" in text and "[URL]" in text
     assert any(r.original == "Beispiel-Bank AG" for r in audit.replacements)
+
+
+def test_konflikt_replace_und_public_domain_wird_gemeldet() -> None:
+    config = AnonymizeConfig(replace={"EZB": "[Behörde]"}, public_domain=["EZB"])
+    out, audit = anonymize_text("Die EZB prüft.", config)
+    assert "EZB" in out
+    assert len(audit.warnungen) == 1
+    assert "WARNUNG" in audit.format()
+
+
+def test_laengerer_schluessel_mit_public_domain_begriff_wird_ersetzt() -> None:
+    """Ein geschützter Begriff im Schlüssel darf die Ersetzung nicht verhindern."""
+    config = AnonymizeConfig(
+        replace={"DORA-Programm Musterbank": "[Regulatorik-Programm]"}, public_domain=["DORA"]
+    )
+    out, audit = anonymize_text("Im DORA-Programm Musterbank gilt DORA.", config)
+    assert "Musterbank" not in out
+    assert out == "Im [Regulatorik-Programm] gilt DORA."
+    assert audit.warnungen == []
+
+
+def test_email_wird_trotz_public_domain_begriff_ersetzt() -> None:
+    config = AnonymizeConfig(public_domain=["DORA"])
+    out, _ = anonymize_text("Kontakt: dora@kunde.de, siehe https://example.org/dora", config)
+    assert "dora@kunde.de" not in out
+    assert "https://example.org/dora" in out

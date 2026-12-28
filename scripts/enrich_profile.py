@@ -20,6 +20,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from src.anonymizer import AnonymizeConfig, anonymize_text
 from src.data_loader import load_profile
 from src.profile_enricher import (
     enrich_projekt,
@@ -65,6 +66,22 @@ def _run_kurzprofil(profile_path: Path, zielgruppe: str, apply: bool) -> None:
         sys.exit(1)
 
 
+ANONYMIZE_CONFIG = Path(__file__).parent.parent / "anonymize_config.yaml"
+
+
+def _unanonymisierte_funde(extrakt: str) -> dict[str, int]:
+    """Prüft das Extrakt mit denselben Regeln wie anonymize_doc.py.
+
+    Gibt {Kategorie: Anzahl} der Stellen zurück, die noch ersetzt würden
+    (E-Mail, Telefon, IBAN, Wörterbuch-Treffer …) — leer heißt: sauber.
+    """
+    _, audit = anonymize_text(extrakt, AnonymizeConfig.load(ANONYMIZE_CONFIG))
+    funde: dict[str, int] = {}
+    for r in audit.replacements:
+        funde[r.kategorie] = funde.get(r.kategorie, 0) + r.count
+    return funde
+
+
 def _run_projekt(
     profile_path: Path, projekt_id: str | None, preprocess: Path | None, apply: bool
 ) -> None:
@@ -94,6 +111,16 @@ def _run_projekt(
         sys.exit(1)
 
     extrakt = preprocess.read_text(encoding="utf-8")
+    funde = _unanonymisierte_funde(extrakt)
+    if funde:
+        print(
+            "FEHLER: Das Extrakt enthält noch zu anonymisierende Stellen "
+            f"({', '.join(f'{n}× {k}' for k, n in sorted(funde.items()))}).\n"
+            "        Bitte erst scripts/anonymize_doc.py darüber laufen lassen. "
+            "Es wurde nichts an die API gesendet.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
     print(f"Profil:     {profile_path}")
     print(f"Projekt:    {projekt_id} — {projekt.title}")
     print(f"Extrakt:    {preprocess} ({len(extrakt):,} Zeichen)")
