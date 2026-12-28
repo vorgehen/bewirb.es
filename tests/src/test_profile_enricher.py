@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
+from src.anonymizer import AnonymizeConfig
 from src.data_loader import load_profile
 from src.profile_enricher import (
     ProjektVorschlag,
@@ -77,16 +78,21 @@ def test_format_projekte_ohne_sektor_begriff_nutzt_label() -> None:
 
 
 def test_prompts_nennen_keine_echten_auftraggeber() -> None:
-    """Prompt-Templates sind öffentlich — sie dürfen keine realen Kunden oder deren
-    Systemnamen als Beispiele aufzählen."""
-    tabu = ("BaFin", "Bundesanstalt", "Telekom", "Vivento", "Bundesbank", "BBk", "ExperTeam")
-    tabu_systeme = ("APP", "BPS", "BAKIS", "BAKHUB")
-    for prompt in sorted((EXAMPLE_PROFILE.parents[2] / "prompts").glob("*.md")):
-        text = prompt.read_text(encoding="utf-8")
-        for name in tabu:
-            assert name not in text, f"{prompt.name}: {name}"
-        for name in tabu_systeme:
-            assert f"`{name}`" not in text, f"{prompt.name}: {name}"
+    """Prompt-Templates sind öffentlich — sie dürfen keine realen Auftraggeber oder
+    deren Systemnamen als Beispiele aufzählen.
+
+    Die Tabu-Liste selbst ist vertraulich und steht deshalb nicht im Repo: Der Test
+    liest die Schlüssel aus der lokalen, gitignorierten `anonymize_config.yaml`
+    (Abschnitt `replace`). Ohne diese Datei (z. B. in der CI) wird er übersprungen.
+    """
+    repo_root = EXAMPLE_PROFILE.parents[2]
+    config = AnonymizeConfig.load(repo_root / "anonymize_config.yaml")
+    if not config.replace:
+        pytest.skip("keine lokale anonymize_config.yaml mit replace-Einträgen")
+    for prompt in sorted((repo_root / "prompts").glob("*.md")):
+        text = prompt.read_text(encoding="utf-8").lower()
+        for name in config.replace:
+            assert name.lower() not in text, f"{prompt.name} nennt einen Tabu-Begriff"
 
 
 def test_format_wissensgebiete_nach_reihenfolge() -> None:

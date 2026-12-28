@@ -158,8 +158,8 @@ def anonymize_text(text: str, config: AnonymizeConfig | None = None) -> tuple[st
     audit.public_domain_skipped = sorted(public_domain_seen)
 
     # 1. Konfig-Wörterbuch (replace)
-    # Case-insensitive damit "BaFin", "BAFIN", "bafin" alle ersetzt werden.
-    # Komposita wie "BafinStammdatenAo" werden ebenfalls erfasst (kein \b),
+    # Case-insensitive damit "Musterbank", "MUSTERBANK", "musterbank" alle ersetzt werden.
+    # Komposita wie "MusterbankStammdatenDto" werden ebenfalls erfasst (kein \b),
     # weil Auftraggeber-Namen oft in Identifiern stecken (Code, XML, JSON).
     for key in sorted(config.replace.keys(), key=len, reverse=True):
         value = config.replace[key]

@@ -714,5 +714,6 @@ def generate_word_file(
     context["filename"] = output.name
     context["today_date"] = date.today().strftime("%d.%m.%Y")
     context["foto"] = _foto(doc, profil.person.foto)
-    doc.render(context)
+    # autoescape: ohne Escaping verschluckt docxtpl jedes `&` und alles in <…>.
+    doc.render(context, autoescape=True)
     doc.save(str(output))

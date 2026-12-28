@@ -234,3 +234,36 @@ def test_generate_word_generic_no_req(tmp_path: Path, template_path: Path) -> No
     generate_word_file(psm, profil, anf, out, template=template_path)
     assert out.exists()
     assert out.stat().st_size > 0
+
+
+def _docx_text(docx: Path) -> str:
+    from docx import Document
+
+    doc = Document(str(docx))
+    parts = [p.text for p in doc.paragraphs]
+    parts += [c.text for t in doc.tables for r in t.rows for c in r.cells]
+    return "\n".join(parts)
+
+
+def test_generate_word_erhaelt_sonderzeichen(tmp_path: Path, template_path: Path) -> None:
+    """`&`, `<` und `>` dürfen im Word-Profil nicht verloren gehen (XML-Escaping)."""
+    quelle = EXAMPLE_PROFILE.read_text(encoding="utf-8")
+    assert 'rolle: "Senior Java Architekt"' in quelle
+    profil_datei = tmp_path / "sonderzeichen.profile"
+    quelle = quelle.replace(
+        'rolle: "Senior Java Architekt"', 'rolle: "F&E-Leitung <Architektur>"', 1
+    ).replace("Latenz um 40% reduziert", "Latenz & Durchsatz verbessert", 1)
+    profil_datei.write_text(quelle, encoding="utf-8")
+    profil = load_profile(profil_datei)
+    anf = load_requirements(EXAMPLE_REQ)
+    out = tmp_path / "out.docx"
+    generate_word_file(
+        transform(build_graph(profil), anf), profil, anf, out, template=template_path
+    )
+    text = _docx_text(out)
+    assert "F&E-Leitung <Architektur>" in text
+    # Wissensgebiet-Titel der Demo-Daten tragen ein `&`
+    assert "Microservices & Cloud" in text
+    # Aufzählungen (docxtpl.Listing) bleiben erhalten und werden nicht doppelt escaped
+    assert "Latenz & Durchsatz verbessert" in text
+    assert "&amp;" not in text

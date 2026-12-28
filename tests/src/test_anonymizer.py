@@ -85,20 +85,20 @@ def test_public_domain_wird_geschuetzt() -> None:
     """Begriffe in public_domain dürfen nicht ersetzt werden, auch wenn
     ein Konfig-Pattern sie matchen würde."""
     config = AnonymizeConfig(
-        replace={"BaFin": "[Behörde]"},
-        public_domain=["BaFin"],
+        replace={"EZB": "[Behörde]"},
+        public_domain=["EZB"],
     )
-    text = "Die BaFin-Anforderungen sind regulatorisch."
+    text = "Die EZB-Anforderungen sind regulatorisch."
     out, audit = anonymize_text(text, config)
-    assert "BaFin" in out  # bleibt
+    assert "EZB" in out  # bleibt
     assert "[Behörde]" not in out
 
 
 def test_public_domain_taucht_im_audit_auf() -> None:
-    config = AnonymizeConfig(public_domain=["BaFin", "DORA"])
-    text = "BaFin-Regulierung unter DORA"
+    config = AnonymizeConfig(public_domain=["EZB", "DORA"])
+    text = "EZB-Regulierung unter DORA"
     _, audit = anonymize_text(text, config)
-    assert "BaFin" in audit.public_domain_skipped
+    assert "EZB" in audit.public_domain_skipped
     assert "DORA" in audit.public_domain_skipped
 
 
@@ -124,7 +124,7 @@ def test_config_load_from_yaml(tmp_path: Path) -> None:
 replace:
   "Foo GmbH": "[Firma]"
 public_domain:
-  - BaFin
+  - EZB
 patterns:
   - pattern: '\\bT-\\d+\\b'
     replacement: '[T-Code]'
@@ -133,7 +133,7 @@ patterns:
     )
     cfg = AnonymizeConfig.load(cfg_file)
     assert cfg.replace["Foo GmbH"] == "[Firma]"
-    assert "BaFin" in cfg.public_domain
+    assert "EZB" in cfg.public_domain
     assert cfg.patterns[0]["pattern"] == r"\bT-\d+\b"
 
 

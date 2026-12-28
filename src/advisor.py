@@ -519,7 +519,7 @@ def evaluate_offer(profil: Profil, anf: Anforderungen, kb: KnowledgeBase) -> Adv
     verdict = _verdict(effective_score, structural_count)
     if structural_count > 0:
         verdict_reason = (
-            f"strukturelle Lücke(n) blockieren " f"({structural_count}× nicht im Knowledge Layer)"
+            f"strukturelle Lücke(n) blockieren ({structural_count}× nicht im Knowledge Layer)"
         )
     elif effective_score >= 0.80:
         verdict_reason = f"Score ≥ 80% ({effective_score:.0%})"
