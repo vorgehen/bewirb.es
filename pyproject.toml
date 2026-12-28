@@ -3,6 +3,17 @@ name = "profile-generator"
 version = "0.1.0"
 description = "MDA-basierter Profil-Generator für Freiberufler-Bewerbungen"
 requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=0.30",
+    "python-docx>=1.1",
+    "docxtpl>=0.15",
+    "textx>=3.1",
+    "networkx>=3.3",
+    "pydantic>=2.0",
+    "python-dotenv>=1.0",
+    "PyYAML>=6.0",
+    "html2text>=2020.1",
+]
 
 [build-system]
 requires = ["setuptools>=68"]
