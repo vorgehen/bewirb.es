@@ -17,6 +17,7 @@ Mit --apply wird die .profile-Datei in-place aktualisiert.
 from __future__ import annotations
 
 import argparse
+import io
 import sys
 from pathlib import Path
 
@@ -30,8 +31,8 @@ from src.profile_enricher import (
 )
 
 # Ensure UTF-8 console output on Windows
-if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
-    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
+if isinstance(sys.stdout, io.TextIOWrapper) and sys.stdout.encoding.lower() != "utf-8":
+    sys.stdout.reconfigure(encoding="utf-8")
 
 
 def _run_kurzprofil(profile_path: Path, zielgruppe: str, apply: bool) -> None:

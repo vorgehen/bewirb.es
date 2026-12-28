@@ -13,9 +13,7 @@ import argparse
 import email
 import re
 from email import policy
-from email.message import EmailMessage
 from pathlib import Path
-from typing import cast
 
 from src.extractor import extract_and_write_req
 
@@ -28,7 +26,7 @@ def _read_text(path: Path) -> str:
     """
     if path.suffix.lower() == ".eml":
         # Mit policy.default liefert der Parser EmailMessage (inkl. get_content)
-        msg = cast(EmailMessage, email.message_from_bytes(path.read_bytes(), policy=policy.default))
+        msg = email.message_from_bytes(path.read_bytes(), policy=policy.default)
         parts = list(msg.walk())
         for part in parts:
             if part.get_content_type() == "text/plain":

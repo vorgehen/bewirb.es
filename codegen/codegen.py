@@ -1,5 +1,5 @@
 """
-codegen.py -- Generiert aus grammar/profile.tx:
+codegen.py -- Generiert aus grammar/{profile,requirements,knowledge}.tx:
   src/models.py        -- Pydantic-Klassen fuer alle Grammatik-Entitaeten
   src/graph_schema.py  -- NetworkX-Knotendefinitionen
   web/schemas.py       -- FastAPI Response-Schemas
@@ -28,14 +28,12 @@ _SKIP = frozenset(
         # profile.tx
         "Profil",
         "ProfilElement",
-        "Kategorie",
-        "Proficiency",
         "SprachenLevel",
         "YearMonth",
         "YearMonthOrToday",
-        # requirements.tx (Wurzel-/Choice-Regeln)
-        "Anforderungen",
+        # requirements.tx (Choice-/Match-Regeln)
         "Angebotsstil",
+        "YearMonthDay",
         # knowledge.tx
         "Knowledge",
         "KnowledgeElement",
@@ -86,12 +84,10 @@ def _py_annotation(
             return f"{base} | None", " = None"
         return base, ""
     if base == "int":
+        if is_optional:
+            return "int | None", " = None"
         return "int", ""
     return "str", ' = ""'
-
-
-# Pattern: (name=...)? in einem Klassen-Body. Greift Attribut-Name vor dem Gleichheitszeichen.
-_OPTIONAL_ATTR_RE = re.compile(r"\(\s*'[^']*'?\s*(\w+)\s*=")
 
 
 def _scan_optional_attrs(grammar_files: list[Path]) -> dict[str, set[str]]:
@@ -215,10 +211,10 @@ def generate_web_schemas(metamodels: list[Any], grammar_files: list[Path]) -> st
     return "\n".join(lines)
 
 
-# Grammatiken die echte Entitäten beitragen (für Codegen).
-# requirements.tx hat nur die Wurzel "Anforderungen" — wird von data_loader direkt
-# via textx geladen, keine Pydantic-Modelle nötig.
-_CODEGEN_GRAMMARS = ["profile.tx", "knowledge.tx"]
+# Grammatiken, die Entitäten beitragen. Die Wurzel von profile.tx (`Profil`) und
+# von knowledge.tx bleibt handgeschrieben, weil sie die Elemente nach Typ sortiert
+# bündelt; `Anforderungen` aus requirements.tx wird generiert.
+_CODEGEN_GRAMMARS = ["profile.tx", "requirements.tx", "knowledge.tx"]
 
 
 def main() -> None:

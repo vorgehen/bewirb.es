@@ -99,9 +99,9 @@ def transform(
             index = _projekt_index(
                 data, [wg_indizes[n] for n in psm.successors(node) if n in wg_indizes], kb
             )
-            must = [t for t in anf.must_have if match_term(t, index, kb).matched]
-            nice = [t for t in anf.nice_to_have if match_term(t, index, kb).matched]
-            keywords = [k for k in anf.keywords if contains_term(k, index.full_text)]
+            treffer_must = [t for t in anf.must_have if match_term(t, index, kb).matched]
+            treffer_nice = [t for t in anf.nice_to_have if match_term(t, index, kb).matched]
+            treffer_keywords = [k for k in anf.keywords if contains_term(k, index.full_text)]
             # Branche: Bezeichner (z. B. `Finanzsektor`) oder Label der Branche des Projekts
             branche_label = str(data.get("branche", "")).lower()
             branche_id = str(data.get("branche_id", "")).lower().replace("_", " ")
@@ -111,17 +111,17 @@ def transform(
                 or contains_term(branche_label, b)
                 for b in branchen
             )
-            psm.nodes[node]["treffer_must"] = must
-            psm.nodes[node]["treffer_nice"] = nice
-            psm.nodes[node]["treffer_keywords"] = keywords
+            psm.nodes[node]["treffer_must"] = treffer_must
+            psm.nodes[node]["treffer_nice"] = treffer_nice
+            psm.nodes[node]["treffer_keywords"] = treffer_keywords
             psm.nodes[node]["branche_passt"] = branche_passt
             psm.nodes[node]["relevanz"] = (
-                GEWICHT_MUST * len(must)
-                + GEWICHT_NICE * len(nice)
-                + GEWICHT_KEYWORD * len(keywords)
+                GEWICHT_MUST * len(treffer_must)
+                + GEWICHT_NICE * len(treffer_nice)
+                + GEWICHT_KEYWORD * len(treffer_keywords)
                 + (GEWICHT_BRANCHE if branche_passt else 0)
             )
-            psm.nodes[node]["relevant"] = bool(must or nice)
+            psm.nodes[node]["relevant"] = bool(treffer_must or treffer_nice)
         elif node_type == "Person":
             sk = data.get("schluesselkompetenzen")
             if sk:

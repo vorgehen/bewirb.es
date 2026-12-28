@@ -10,6 +10,7 @@ Default-Ausgabe: textuell für Konsole. JSON via --json.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
 from pathlib import Path
@@ -23,8 +24,8 @@ from src.data_loader import load_profile, load_requirements
 from src.knowledge_loader import load_knowledge_base
 
 # Ensure UTF-8 console output on Windows (PowerShell)
-if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
-    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
+if isinstance(sys.stdout, io.TextIOWrapper) and sys.stdout.encoding.lower() != "utf-8":
+    sys.stdout.reconfigure(encoding="utf-8")
 
 
 def print_single_offer(profil_path: Path, req_path: Path, as_json: bool) -> None:

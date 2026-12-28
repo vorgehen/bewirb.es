@@ -15,14 +15,15 @@ Standard-Konfig: anonymize_config.yaml im Projekt-Root (falls vorhanden).
 from __future__ import annotations
 
 import argparse
+import io
 import sys
 from pathlib import Path
 
 from src.anonymizer import anonymize_documents
 
 # UTF-8 stdout auf Windows
-if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
-    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
+if isinstance(sys.stdout, io.TextIOWrapper) and sys.stdout.encoding.lower() != "utf-8":
+    sys.stdout.reconfigure(encoding="utf-8")
 
 DEFAULT_CONFIG = Path(__file__).parent.parent / "anonymize_config.yaml"
 

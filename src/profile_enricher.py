@@ -25,6 +25,7 @@ from pathlib import Path
 from src.data_loader import Profil
 from src.dsl_writer import dsl_string, dsl_string_list, find_block, write_validated
 from src.llm import MODEL_TEXT, complete, render_prompt
+from src.models import Projekterfahrung
 
 PROMPT_KURZPROFIL = "generate_kurzprofil.md"
 PROMPT_PROJEKT = "enrich_projekt.md"
@@ -157,25 +158,24 @@ class ProjektVorschlag:
         return bool(self.description) or bool(self.achievements)
 
 
-def _find_projekt(profil: Profil, projekt_id: str) -> object:
+def _find_projekt(profil: Profil, projekt_id: str) -> Projekterfahrung:
     for p in profil.projekte:
         if p.name == projekt_id:
             return p
     raise KeyError(f"Projekt-ID {projekt_id!r} nicht im Profil gefunden.")
 
 
-def _build_projekt_prompt(projekt: object, extrakt: str) -> str:
-    tech_names = ", ".join(t.titel for t in getattr(projekt, "uses", []) or []) or "(keine)"
-    achievements = getattr(projekt, "achievements", []) or []
-    ach_text = "\n".join(f"- {a}" for a in achievements) if achievements else "(keine)"
+def _build_projekt_prompt(projekt: Projekterfahrung, extrakt: str) -> str:
+    tech_names = ", ".join(t.titel for t in projekt.uses) or "(keine)"
+    ach_text = "\n".join(f"- {a}" for a in projekt.achievements) or "(keine)"
     substitutions = {
-        "projekt_id": getattr(projekt, "name", ""),
-        "projekt_title": getattr(projekt, "title", ""),
-        "projekt_start": getattr(projekt, "start", ""),
-        "projekt_end": getattr(projekt, "end", ""),
-        "projekt_rolle": getattr(projekt, "rolle", ""),
+        "projekt_id": projekt.name,
+        "projekt_title": projekt.title,
+        "projekt_start": projekt.start,
+        "projekt_end": projekt.end,
+        "projekt_rolle": projekt.rolle,
         "projekt_tech": tech_names,
-        "projekt_description": getattr(projekt, "description", "") or "(keine)",
+        "projekt_description": projekt.description or "(keine)",
         "projekt_achievements": ach_text,
         "extrakt": extrakt,
     }

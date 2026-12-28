@@ -267,3 +267,30 @@ def test_generate_word_erhaelt_sonderzeichen(tmp_path: Path, template_path: Path
     # Aufzählungen (docxtpl.Listing) bleiben erhalten und werden nicht doppelt escaped
     assert "Latenz & Durchsatz verbessert" in text
     assert "&amp;" not in text
+
+
+def test_kurzprofil_saetze_trennt_nicht_an_abkuerzungen() -> None:
+    from src.generators.word import _kurzprofil_saetze
+
+    text = "Architekt für Plattformen, z. B. Kubernetes bzw. OpenShift. Seit 2015 freiberuflich"
+    assert _kurzprofil_saetze(text) == [
+        "Architekt für Plattformen, z. B. Kubernetes bzw. OpenShift.",
+        "Seit 2015 freiberuflich.",
+    ]
+    assert _kurzprofil_saetze("") == []
+    assert _kurzprofil_saetze("Wirklich? Ja! Fertig.") == ["Wirklich?", "Ja!", "Fertig."]
+
+
+def test_fmt_geburtstag_vertraegt_andere_schreibweisen() -> None:
+    from src.generators.word import _fmt_geburtstag, _geburt_zeile
+
+    assert _fmt_geburtstag("1980-05-17") == "17.05.1980"
+    assert _fmt_geburtstag("17.05.1980") == "17.05.1980"
+    assert _fmt_geburtstag("1980") == "1980"
+    assert _fmt_geburtstag(None) == ""
+    assert _geburt_zeile("1980-05-17", "Musterstadt") == (
+        "Geburtsdatum",
+        "17.05.1980 in Musterstadt",
+    )
+    assert _geburt_zeile("", "Musterstadt") == ("Geburtsort", "Musterstadt")
+    assert _geburt_zeile("", "") == ("Geburtsdatum", "")
