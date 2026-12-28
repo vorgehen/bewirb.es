@@ -53,3 +53,7 @@ archiv_backup/
 /profil_*.md
 /profil_*.docx
 deploy_vorgehen.ps1
+# Echte Anonymisierungs-Konfig (Vorlage: anonymize_config.yaml.example)
+/anonymize_config.yaml
+# Lokaler Quick-Hack für Phase 14 (Prompts inline, ohne Tests)
+scripts/evaluate_kurzprofil.py
