@@ -681,6 +681,64 @@ technology GenAI {
     sfia_levels: [1 -> 3, 2 -> 4, 4 -> 5]
 }
 
+technology Prompt_Engineering {
+    category: "AI"
+    aliases: [
+        "Prompt Engineering",
+        "Advanced Prompt Engineering",
+        "Prompt Design",
+        "Prompts-as-Code",
+        "Prompt-Templates"
+    ]
+    sfia_levels: [1 -> 3, 2 -> 4, 4 -> 5]
+}
+
+technology Claude_API {
+    category: "AI"
+    aliases: [
+        "Claude API",
+        "Anthropic API",
+        "Anthropic SDK",
+        "Claude Models",
+        "Claude-Modelle"
+    ]
+    sfia_levels: [1 -> 3, 2 -> 4, 4 -> 5]
+}
+
+technology LLM_Evaluation {
+    category: "AI"
+    aliases: [
+        "Evaluation Frameworks",
+        "LLM Evaluation",
+        "LLM Evals",
+        "Evals",
+        "LLM-as-a-Judge"
+    ]
+    sfia_levels: [1 -> 3, 2 -> 4, 4 -> 5]
+}
+
+technology AI_Agents {
+    category: "AI"
+    aliases: [
+        "Agent Development",
+        "AI Agents",
+        "Sub-agents",
+        "Agent Skills"
+    ]
+    sfia_levels: [1 -> 3, 2 -> 4, 4 -> 5]
+}
+
+technology MCP {
+    category: "AI"
+    aliases: [
+        "Model Context Protocol",
+        "MCP Server",
+        "MCP Server Development",
+        "MCP-Server"
+    ]
+    sfia_levels: [1 -> 3, 2 -> 4, 4 -> 5]
+}
+
 technology RAG {
     category: "AI"
     aliases: [
