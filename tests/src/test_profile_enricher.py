@@ -57,6 +57,38 @@ def test_format_projekte_neueste_zuerst() -> None:
     assert starts == sorted(starts, reverse=True)
 
 
+def test_format_projekte_nutzt_sektor_begriff_statt_namen() -> None:
+    profil = load_profile(EXAMPLE_PROFILE)
+    projekt = profil.projekte[0]
+    projekt.auftraggeber.label = "Musterbank AG"
+    projekt.auftraggeber.extern = "Großbank"
+    text = _format_projekte(profil, n=len(profil.projekte))
+    assert "Großbank" in text
+    assert "Musterbank AG" not in text
+
+
+def test_format_projekte_ohne_sektor_begriff_nutzt_label() -> None:
+    profil = load_profile(EXAMPLE_PROFILE)
+    projekt = profil.projekte[0]
+    projekt.auftraggeber.label = "Musterbank AG"
+    projekt.auftraggeber.extern = ""
+    text = _format_projekte(profil, n=len(profil.projekte))
+    assert "Musterbank AG" in text
+
+
+def test_prompts_nennen_keine_echten_auftraggeber() -> None:
+    """Prompt-Templates sind öffentlich — sie dürfen keine realen Kunden oder deren
+    Systemnamen als Beispiele aufzählen."""
+    tabu = ("BaFin", "Bundesanstalt", "Telekom", "Vivento", "Bundesbank", "BBk", "ExperTeam")
+    tabu_systeme = ("APP", "BPS", "BAKIS", "BAKHUB")
+    for prompt in sorted((EXAMPLE_PROFILE.parents[2] / "prompts").glob("*.md")):
+        text = prompt.read_text(encoding="utf-8")
+        for name in tabu:
+            assert name not in text, f"{prompt.name}: {name}"
+        for name in tabu_systeme:
+            assert f"`{name}`" not in text, f"{prompt.name}: {name}"
+
+
 def test_format_wissensgebiete_nach_reihenfolge() -> None:
     profil = load_profile(EXAMPLE_PROFILE)
     text = _format_wissensgebiete(profil)

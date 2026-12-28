@@ -161,11 +161,11 @@ beginnen mit Buchstabe, dürfen nur Buchstaben/Ziffern/`_` enthalten.
   KEIN `tech_`-Präfix, KEIN Lowercase-Zwang. Bei Mehrwort-Begriffen Underscore
   statt Leerzeichen.
 - **`auftraggeber`:** Sprechend, z.B. `Bundesoberbehoerde_Finanzaufsicht`,
-  `Telekom_Deutschland`, `IT_Beratung_GmbH`. KEIN nummerierter Index.
-- **`branche`:** Kurz und sprechend: `Finanzsektor`, `Telekommunikation`,
+  `Musterbank_AG`, `IT_Beratung_GmbH`. KEIN nummerierter Index.
+- **`branche`:** Kurz und sprechend: `Finanzsektor`, `Energiewirtschaft`,
   `oeffentliche_Verwaltung`.
-- **`projekt`:** Kurzcode aus dem Dokument wenn vorhanden (z.B. `APP`, `BPS`,
-  `BAKHUB`), sonst sprechend wie `Modernisierung_Kernbank`.
+- **`projekt`:** Kurzcode aus dem Dokument wenn vorhanden (z.B. `CRM`, `DWH`,
+  `PORTAL`), sonst sprechend wie `Modernisierung_Kernbank`.
 - **`person`:** Eine eindeutige ID wie `vorname_nachname` oder Initialen.
 
 ### Cross-References

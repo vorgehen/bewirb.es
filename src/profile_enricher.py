@@ -42,7 +42,9 @@ def _format_projekte(profil: Profil, n: int = 5) -> str:
     sorted_projekte = sorted(profil.projekte, key=lambda p: p.start, reverse=True)
     lines: list[str] = []
     for p in sorted_projekte[:n]:
-        auftraggeber = p.auftraggeber.label or p.auftraggeber.name if p.auftraggeber else ""
+        # Sektor-Begriff (extern) vor dem Namen: der Kundenname erreicht die API dann gar nicht
+        ag = p.auftraggeber
+        auftraggeber = (ag.extern or ag.label or ag.name) if ag else ""
         wgs = ", ".join(w.titel for w in p.uses) if p.uses else ""
         line = f"- {p.start}–{p.end} {p.title} ({auftraggeber}, {p.rolle})"
         if wgs:

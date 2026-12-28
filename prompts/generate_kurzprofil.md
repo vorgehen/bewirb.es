@@ -30,19 +30,16 @@ Die `zielgruppe`-Variable bestimmt Akzentuierung und Wortwahl:
 - Maximal 5 Sätze, maximal 500 Zeichen.
 - Keine Aufzählungs-Listen, keine Markdown-Formatierung.
 - Keine Buzzwords ohne konkrete Begründung. Lieber konkret als bunt.
-- **Keine namentlichen Auftraggeber im Kurzprofil**. Selbst wenn der
-  Profil-Inhalt Auftraggeber namentlich nennt (BaFin, Telekom Deutschland,
-  Vivento, ExperTeam etc.), ersetze sie im Kurzprofil-Text durch
-  beschreibende Sektor-Begriffe:
-  - BaFin / Bundesanstalt für Finanzdienstleistungsaufsicht →
-    "Bundesoberbehörde im Finanzaufsichtsbereich" oder "Finanzaufsicht"
-  - Telekom Deutschland → "DAX-Telekommunikationskonzern" oder "Telco"
-  - Vivento → "Personaldienstleister im Telekommunikationssektor"
-  - Bundesbank / BBk → "Zentralbank"
-  - Andere konkret benannte Firmen → "Mittelständler"/"Konzern"/"Behörde" je nach Kontext
-  Diese Regel gilt auch wenn Auftraggeber-Felder im Profil
-  ("Bundesoberbehörde im Finanzaufsichtsbereich") bereits anonymisiert sind —
-  übernimm dann die anonyme Form unverändert.
+- **Keine namentlichen Auftraggeber im Kurzprofil**. Wo das Profil einen
+  Sektor-Begriff hat, steht er in der Projektliste bereits an Stelle des
+  Namens (z. B. "Bundesoberbehörde im Finanzaufsichtsbereich") — übernimm
+  ihn unverändert. Steht dort doch ein Firmen- oder Behördenname, ersetze
+  ihn durch einen beschreibenden Sektor-Begriff nach diesem Muster:
+  - Aufsichts- oder Regulierungsbehörde → "Bundesoberbehörde im Finanzaufsichtsbereich" oder "Finanzaufsicht"
+  - Notenbank → "Zentralbank"
+  - börsennotierter Konzern → "DAX-Konzern" plus Branche, z. B. "DAX-Industriekonzern"
+  - Tochter- oder Dienstleistungsgesellschaft → Funktion plus Umfeld, z. B. "Personaldienstleister im Konzernumfeld"
+  - sonstige Firmen → "Mittelständler"/"Konzern"/"Behörde" je nach Kontext
 - Keine Anrede an die Leser ("Sie suchen…"), kein Marketingsprech.
 
 **Antwort-Format:** NUR der Kurzprofil-Text, ohne Anführungszeichen,
