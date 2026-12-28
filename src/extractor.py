@@ -5,24 +5,17 @@ import re
 from pathlib import Path
 from typing import Any
 
-import anthropic
-from anthropic.types import TextBlock
-from dotenv import load_dotenv
-
 from src.data_loader import Anforderungen
 from src.dsl_writer import dsl_id, dsl_string, dsl_string_list, write_validated
+from src.llm import MODEL_EXTRAKTION, complete, render_prompt
 
-# .env wird beim Import einmal geladen, damit ANTHROPIC_API_KEY ohne
-# manuelles Preloading verfügbar ist (idempotent).
-load_dotenv()
-
-PROMPT_FILE = Path(__file__).parent.parent / "prompts" / "extract_requirements.md"
-MODEL = "claude-haiku-4-5-20251001"
+PROMPT = "extract_requirements.md"
+MODEL = MODEL_EXTRAKTION
+MAX_TOKENS = 2048
 
 
 def _load_prompt(ausschreibung: str) -> str:
-    template = PROMPT_FILE.read_text(encoding="utf-8")
-    return template.replace("{{ausschreibung}}", ausschreibung)
+    return render_prompt(PROMPT, {"ausschreibung": ausschreibung})
 
 
 def _parse_json(text: str) -> dict[str, Any]:
@@ -35,19 +28,7 @@ def _parse_json(text: str) -> dict[str, Any]:
 
 def extract_requirements(ausschreibung: str, name: str = "Extraktion") -> Anforderungen:
     """Extrahiert Anforderungen aus einem Ausschreibungstext via Claude API."""
-    client = anthropic.Anthropic()
-    prompt = _load_prompt(ausschreibung)
-
-    message = client.messages.create(
-        model=MODEL,
-        max_tokens=1024,
-        messages=[{"role": "user", "content": prompt}],
-    )
-
-    block = message.content[0]
-    if not isinstance(block, TextBlock):
-        raise ValueError(f"Unerwarteter Block-Typ: {type(block)}")
-    raw = block.text
+    raw = complete(_load_prompt(ausschreibung), model=MODEL, max_tokens=MAX_TOKENS)
     data = _parse_json(raw)
 
     return Anforderungen(

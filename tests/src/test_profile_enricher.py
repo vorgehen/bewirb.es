@@ -180,12 +180,10 @@ def test_generate_kurzprofil_calls_claude_and_strips(tmp_path: Path) -> None:
 
     fake_message = _FakeMessage(fake_text)
 
-    with patch("src.profile_enricher.anthropic.Anthropic") as MockClient:
+    with patch("src.llm.anthropic.Anthropic") as MockClient:
         instance = MockClient.return_value
         instance.messages.create.return_value = fake_message
-        # Workaround: isinstance-Check in generate_kurzprofil. Wir patchen TextBlock.
-        with patch("src.profile_enricher.TextBlock", _FakeBlock):
-            result = generate_kurzprofil(profil, zielgruppe="Standard")
+        result = generate_kurzprofil(profil, zielgruppe="Standard")
 
     assert result == "Ein Mock-Kurzprofil mit Quotes."
     instance.messages.create.assert_called_once()
@@ -210,11 +208,10 @@ def test_enrich_projekt_parses_json_response() -> None:
         def __init__(self, text: str) -> None:
             self.content = [_FakeBlock(text)]
 
-    with patch("src.profile_enricher.anthropic.Anthropic") as MockClient:
+    with patch("src.llm.anthropic.Anthropic") as MockClient:
         instance = MockClient.return_value
         instance.messages.create.return_value = _FakeMessage(fake_text)
-        with patch("src.profile_enricher.TextBlock", _FakeBlock):
-            result = enrich_projekt(profil, "Projekt_A", "Anonymisiertes Extrakt …")
+        result = enrich_projekt(profil, "Projekt_A", "Anonymisiertes Extrakt …")
 
     assert isinstance(result, ProjektVorschlag)
     assert "Microservices" in result.description
@@ -233,13 +230,10 @@ def test_enrich_projekt_unknown_id_raises() -> None:
         def __init__(self, text: str) -> None:
             self.content = [_FakeBlock(text)]
 
-    with patch("src.profile_enricher.anthropic.Anthropic") as MockClient:
+    with patch("src.llm.anthropic.Anthropic") as MockClient:
         instance = MockClient.return_value
         instance.messages.create.return_value = _FakeMessage('{"description":"x"}')
-        with (
-            patch("src.profile_enricher.TextBlock", _FakeBlock),
-            pytest.raises(KeyError),
-        ):
+        with pytest.raises(KeyError):
             enrich_projekt(profil, "NICHT_VORHANDEN", "Extrakt")
 
 

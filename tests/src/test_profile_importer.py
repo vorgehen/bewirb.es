@@ -4,8 +4,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from textx.exceptions import TextXSyntaxError
 
+from src.dsl_writer import DslValidationError
 from src.profile_importer import (
     _load_prompt,
     _strip_code_fences,
@@ -132,7 +132,7 @@ def test_validate_profile_dsl_accepts_valid_input() -> None:
 
 
 def test_validate_profile_dsl_rejects_invalid_input() -> None:
-    with pytest.raises(TextXSyntaxError):
+    with pytest.raises(ValueError):
         validate_profile_dsl("garbage that is no profile DSL")
 
 
@@ -167,7 +167,7 @@ def test_import_profile_documents_raises_when_claude_returns_invalid_dsl(
 
     with patch("src.profile_importer.call_claude_for_profile") as mock_call:
         mock_call.return_value = "kein gueltiges DSL"
-        with pytest.raises(TextXSyntaxError):
+        with pytest.raises(DslValidationError):
             import_profile_documents([docx], output)
 
     # finale Datei wurde nicht geschrieben — Draft mit Rohdaten bleibt aber stehen

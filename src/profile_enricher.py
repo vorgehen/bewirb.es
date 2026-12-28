@@ -22,20 +22,15 @@ import json
 import re
 from pathlib import Path
 
-import anthropic
-from anthropic.types import TextBlock
-from dotenv import load_dotenv
-
 from src.data_loader import Profil
 from src.dsl_writer import dsl_string, dsl_string_list, find_block, write_validated
+from src.llm import MODEL_TEXT, complete, render_prompt
 
-PROMPT_KURZPROFIL = Path(__file__).parent.parent / "prompts" / "generate_kurzprofil.md"
-PROMPT_PROJEKT = Path(__file__).parent.parent / "prompts" / "enrich_projekt.md"
-MODEL = "claude-sonnet-4-6"
+PROMPT_KURZPROFIL = "generate_kurzprofil.md"
+PROMPT_PROJEKT = "enrich_projekt.md"
+MODEL = MODEL_TEXT
 MAX_TOKENS = 4000  # Kurzprofil ~500 Zeichen, aber Reasoning-Modi brauchen Headroom
 MAX_TOKENS_PROJEKT = 4000  # Verbesserte description + achievements
-
-load_dotenv()
 
 
 def _format_projekte(profil: Profil, n: int = 5) -> str:
@@ -88,21 +83,17 @@ def _format_schluesselkompetenz_kategorie(profil: Profil, kategorie: str) -> str
 
 def _build_prompt(profil: Profil, zielgruppe: str) -> str:
     """Bereitet den Prompt mit Profil-Inhalten als Substitutionen vor."""
-    template = PROMPT_KURZPROFIL.read_text(encoding="utf-8")
     substitutions = {
-        "{{person_title}}": profil.person.title or "",
-        "{{zielgruppe}}": zielgruppe or "Standard",
-        "{{kurzprofil_alt}}": profil.person.kurzprofil or "(keines vorhanden)",
-        "{{wissensgebiete}}": _format_wissensgebiete(profil),
-        "{{projekte}}": _format_projekte(profil),
-        "{{methoden}}": _format_schluesselkompetenz_kategorie(profil, "methodenkompetenz"),
-        "{{fachgebiete}}": _format_schluesselkompetenz_kategorie(profil, "fachkompetenz"),
-        "{{werdegang}}": _format_werdegang(profil),
+        "person_title": profil.person.title or "",
+        "zielgruppe": zielgruppe or "Standard",
+        "kurzprofil_alt": profil.person.kurzprofil or "(keines vorhanden)",
+        "wissensgebiete": _format_wissensgebiete(profil),
+        "projekte": _format_projekte(profil),
+        "methoden": _format_schluesselkompetenz_kategorie(profil, "methodenkompetenz"),
+        "fachgebiete": _format_schluesselkompetenz_kategorie(profil, "fachkompetenz"),
+        "werdegang": _format_werdegang(profil),
     }
-    out = template
-    for key, value in substitutions.items():
-        out = out.replace(key, value)
-    return out
+    return render_prompt(PROMPT_KURZPROFIL, substitutions)
 
 
 def _strip_artifacts(text: str) -> str:
@@ -120,17 +111,8 @@ def _strip_artifacts(text: str) -> str:
 
 def generate_kurzprofil(profil: Profil, zielgruppe: str = "Standard") -> str:
     """Ruft Claude API und gibt einen neu generierten Kurzprofil-Text zurück."""
-    client = anthropic.Anthropic()
-    prompt = _build_prompt(profil, zielgruppe)
-    message = client.messages.create(
-        model=MODEL,
-        max_tokens=MAX_TOKENS,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    block = message.content[0]
-    if not isinstance(block, TextBlock):
-        raise ValueError(f"Unerwarteter Block-Typ: {type(block)}")
-    return _strip_artifacts(block.text)
+    antwort = complete(_build_prompt(profil, zielgruppe), model=MODEL, max_tokens=MAX_TOKENS)
+    return _strip_artifacts(antwort)
 
 
 # ─── Profile-Datei-Manipulation ────────────────────────────────────────────
@@ -183,25 +165,21 @@ def _find_projekt(profil: Profil, projekt_id: str) -> object:
 
 
 def _build_projekt_prompt(projekt: object, extrakt: str) -> str:
-    template = PROMPT_PROJEKT.read_text(encoding="utf-8")
     tech_names = ", ".join(t.titel for t in getattr(projekt, "uses", []) or []) or "(keine)"
     achievements = getattr(projekt, "achievements", []) or []
     ach_text = "\n".join(f"- {a}" for a in achievements) if achievements else "(keine)"
     substitutions = {
-        "{{projekt_id}}": getattr(projekt, "name", ""),
-        "{{projekt_title}}": getattr(projekt, "title", ""),
-        "{{projekt_start}}": getattr(projekt, "start", ""),
-        "{{projekt_end}}": getattr(projekt, "end", ""),
-        "{{projekt_rolle}}": getattr(projekt, "rolle", ""),
-        "{{projekt_tech}}": tech_names,
-        "{{projekt_description}}": getattr(projekt, "description", "") or "(keine)",
-        "{{projekt_achievements}}": ach_text,
-        "{{extrakt}}": extrakt,
+        "projekt_id": getattr(projekt, "name", ""),
+        "projekt_title": getattr(projekt, "title", ""),
+        "projekt_start": getattr(projekt, "start", ""),
+        "projekt_end": getattr(projekt, "end", ""),
+        "projekt_rolle": getattr(projekt, "rolle", ""),
+        "projekt_tech": tech_names,
+        "projekt_description": getattr(projekt, "description", "") or "(keine)",
+        "projekt_achievements": ach_text,
+        "extrakt": extrakt,
     }
-    out = template
-    for key, value in substitutions.items():
-        out = out.replace(key, value)
-    return out
+    return render_prompt(PROMPT_PROJEKT, substitutions)
 
 
 def enrich_projekt(profil: Profil, projekt_id: str, extrakt: str) -> ProjektVorschlag:
@@ -210,17 +188,10 @@ def enrich_projekt(profil: Profil, projekt_id: str, extrakt: str) -> ProjektVors
     Gibt ProjektVorschlag mit verbesserter description und achievements zurück.
     """
     projekt = _find_projekt(profil, projekt_id)
-    client = anthropic.Anthropic()
-    prompt = _build_projekt_prompt(projekt, extrakt)
-    message = client.messages.create(
-        model=MODEL,
-        max_tokens=MAX_TOKENS_PROJEKT,
-        messages=[{"role": "user", "content": prompt}],
+    antwort = complete(
+        _build_projekt_prompt(projekt, extrakt), model=MODEL, max_tokens=MAX_TOKENS_PROJEKT
     )
-    block = message.content[0]
-    if not isinstance(block, TextBlock):
-        raise ValueError(f"Unerwarteter Block-Typ: {type(block)}")
-    raw = _strip_artifacts(block.text).strip()
+    raw = _strip_artifacts(antwort).strip()
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as e:
