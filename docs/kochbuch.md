@@ -185,24 +185,39 @@ python scripts/advise.py data/<name>/<name>.profile --scan angebote/
 ```
 
 Ausgabe: Ranking aller `.req`-Dateien nach Match-Score plus wiederkehrende Lücken.
+Der Scan durchsucht auch die Unterordner.
 
 ### 3.2 Ausschreibungstext speichern
 
-Text der Stellenanzeige (Stepstone, LinkedIn, ...) als `angebote/<name>.txt` ablegen.
+Jedes Angebot bekommt einen eigenen Ordner `angebote/<angebot>/`. Dort liegen
+alle Unterlagen dazu: Ausschreibung, `.req`, Profil, Anschreiben, Review-PDFs.
+
+```
+angebote/
+  <angebot>/
+    <angebot>.txt              # Ausschreibung (auch .html oder .eml möglich)
+    <angebot>.req              # extrahierte Anforderungen
+    <angebot>_profil.docx      # maßgeschneidertes Profil
+    <angebot>_anschreiben.md   # Anschreiben
+```
+
+Text der Stellenanzeige (Stepstone, LinkedIn, ...) als `angebote/<angebot>/<angebot>.txt`
+ablegen. HTML-Seiten und E-Mails (`.eml`) gehen direkt, ohne Umwandlung.
 
 ### 3.3 Anforderungen extrahieren
 
 ```powershell
-python scripts/extract.py angebote/<name>.txt -n <name>
+python scripts/extract.py angebote/<angebot>/<angebot>.txt
 ```
 
-Schreibt `angebote/<name>.req`. Claude extrahiert `rolle`, `must_have`,
-`nice_to_have`, `keywords`, `context`.
+Schreibt `angebote/<angebot>/<angebot>.req` neben die Ausschreibung. Claude extrahiert
+`rolle`, `must_have`, `nice_to_have`, `keywords`, `context`. Der Name der
+Anforderung ist der Dateiname; mit `-n <job_id>` lässt er sich überschreiben.
 
 ### 3.4 Bewerbung beurteilen (Advisory, Einzel-Modus)
 
 ```powershell
-python scripts/advise.py data/<name>/<name>.profile angebote/<name>.req
+python scripts/advise.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req
 ```
 
 Ausgabe: Score-Aufschlüsselung, getroffene `must_have`, unterkommunizierte
@@ -212,20 +227,20 @@ Erfahrung / strukturell), Pluspunkte, Warnungen.
 JSON für Weiterverarbeitung:
 
 ```powershell
-python scripts/advise.py data/<name>/<name>.profile angebote/<name>.req --json
+python scripts/advise.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req --json
 ```
 
 ### 3.5 Maßgeschneidertes Word-Profil generieren
 
 ```powershell
-python scripts/generate.py data/<name>/<name>.profile angebote/<name>.req `
-    --format word -o data/<name>/profil_<name>_<angebot>.docx
+python scripts/generate.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req `
+    --format word -o angebote/<angebot>/<angebot>_profil.docx
 ```
 
 Markdown statt Word (Vorschau):
 
 ```powershell
-python scripts/generate.py data/<name>/<name>.profile angebote/<name>.req --format markdown
+python scripts/generate.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req --format markdown
 ```
 
 Generic ohne `.req` (Standardprofil):

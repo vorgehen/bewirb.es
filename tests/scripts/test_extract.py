@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib.util
 from email.message import EmailMessage
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 
 import pytest
 
@@ -59,6 +59,29 @@ def test_read_text_eml_nur_html(extract_mod: ModuleType, tmp_path: Path) -> None
     text = extract_mod._read_text(f)
     assert "Go" in text
     assert "<p>" not in text
+
+
+def test_main_laesst_ausschreibung_im_angebotsordner(
+    extract_mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    angebot = tmp_path / "angebote" / "suri"
+    angebot.mkdir(parents=True)
+    quelle = angebot / "suri.txt"
+    quelle.write_text("Java-Entwickler gesucht", encoding="utf-8")
+    aufrufe: list[tuple[str, Path, str]] = []
+
+    def fake_extract(text: str, out: Path, name: str) -> SimpleNamespace:
+        aufrufe.append((text, out, name))
+        return SimpleNamespace(rolle="Entwickler", must_have=["Java"], nice_to_have=[])
+
+    monkeypatch.setattr(extract_mod, "extract_and_write_req", fake_extract)
+    monkeypatch.setattr("sys.argv", ["extract.py", str(quelle)])
+
+    extract_mod.main()
+
+    assert aufrufe == [("Java-Entwickler gesucht", angebot / "suri.req", "suri")]
+    assert quelle.exists()
+    assert not (angebot / "done").exists()
 
 
 def test_read_text_eml_ohne_textteil_leer(extract_mod: ModuleType, tmp_path: Path) -> None:

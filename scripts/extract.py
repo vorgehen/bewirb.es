@@ -1,9 +1,10 @@
 """CLI: Extrahiert Anforderungen aus einem Ausschreibungstext via Claude API.
 
 Aufruf:
-    python scripts/extract.py <ausschreibung.txt|.html|.eml> [--output <name.req>] [--name JOB_ID]
+    python scripts/extract.py angebote/<angebot>/<angebot>.txt [--output <name.req>] [--name JOB_ID]
 
-Die Quelldatei wird danach in den Unterordner done/ verschoben.
+Die Ausschreibung darf Klartext, HTML oder eine E-Mail (.eml) sein. Die
+.req-Datei entsteht neben der Ausschreibung; beide bleiben im Angebotsordner.
 """
 
 from __future__ import annotations
@@ -67,12 +68,6 @@ def main() -> None:
     if anf.nice_to_have:
         print(f"nice_to_have: {', '.join(anf.nice_to_have)}")
     print(f"\nReq-Datei geschrieben: {out}")
-
-    done_dir = args.ausschreibung.parent / "done"
-    done_dir.mkdir(exist_ok=True)
-    dest = done_dir / args.ausschreibung.name
-    args.ausschreibung.rename(dest)
-    print(f"Quelle verschoben:     {dest}")
 
 
 if __name__ == "__main__":
