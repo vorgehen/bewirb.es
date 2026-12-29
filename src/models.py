@@ -1,5 +1,5 @@
 # AUTO-GENERATED -- nicht manuell bearbeiten.
-# Quelle: grammar/{profile.tx, requirements.tx, knowledge.tx}  ->  codegen/codegen.py
+# Quelle: grammar/{profile.tx, requirements.tx, knowledge.tx, auswahl.tx}  ->  codegen/codegen.py
 from __future__ import annotations
 
 from pydantic import BaseModel
@@ -200,3 +200,13 @@ class DeprioritizeRule(BaseModel):
     name: str = ""
     indicators: list[str] = []
     reason: str = ""
+
+
+class Projektauswahl(BaseModel):
+    name: str = ""
+    eintraege: list[Auswahleintrag] = []
+
+
+class Auswahleintrag(BaseModel):
+    projekt: str = ""
+    darstellung: str = ""

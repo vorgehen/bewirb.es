@@ -46,3 +46,4 @@ nav:
     - ADR-009 Autorenschaft: adr/ADR-009-autorenschaft.md
     - ADR-012 Knowledge Layer als DSL: adr/ADR-012-knowledge-as-dsl.md
     - ADR-014 Ein Matching-Baustein: adr/ADR-014-ein-matching-baustein.md
+    - ADR-015 Projektauswahl im Dialog: adr/ADR-015-projektauswahl-im-dialog.md

@@ -7,7 +7,7 @@ Das Repo selbst ist ein Principal-Level-Architektur-Showcase (ARC42 + ADRs).
 
 ## Vier Kernprinzipien
 1. **DDD** — Ubiquitous Language (siehe `docs/ubiquitous_language.md`) ist bindend
-2. **MDD** — `grammar/profile.tx`, `grammar/requirements.tx` und `grammar/knowledge.tx` sind die Quelle der Wahrheit
+2. **MDD** — `grammar/profile.tx`, `grammar/requirements.tx`, `grammar/knowledge.tx` und `grammar/auswahl.tx` sind die Quelle der Wahrheit
 3. **TDD** — Jede neue Funktion hat Tests, bevor sie "fertig" ist
 4. **AISE** — KI-Beiträge werden in Commits mit `Co-Authored-By` markiert
 
@@ -22,20 +22,21 @@ Das Repo selbst ist ein Principal-Level-Architektur-Showcase (ARC42 + ADRs).
 - `Profillink` (nicht: Share Link)
 
 ## Wichtige Strukturregeln
-- Persönliche `.profile`- und `.req`-Dateien gehören NICHT ins Repo (`.gitignore`)
+- Persönliche `.profile`-, `.req`- und `.auswahl`-Dateien gehören NICHT ins Repo (`.gitignore`)
 - `data/example/` enthält nur anonymisierte Demo-Daten
 - `src/models.py` und `src/graph_schema.py` sind AUTO-GENERATED von `codegen/codegen.py` — nicht manuell bearbeiten
 - Alle Claude-API-Aufrufe laufen über `src/llm.py` und Prompt-Templates in `prompts/*.md`
-- `.profile`- und `.req`-Dateien werden nur über `src/dsl_writer.py` geschrieben (escaped, validiert, atomar)
+- `.profile`-, `.req`- und `.auswahl`-Dateien werden nur über `src/dsl_writer.py` geschrieben (escaped, validiert, atomar)
 - Ob eine Anforderung im Profil belegt ist, entscheidet nur `src/matching.py`
+- Welche Projekterfahrung wie ausführlich erscheint, entscheidet nur `src/projektauswahl.py`
 - Das Repo ist öffentlich: reale Auftraggeber-Namen gehören weder in Code, Tests, Doku noch Commits
 
 ## Verzeichnisstruktur (Kurzübersicht)
 ```
-grammar/        # TextX-DSL-Grammatiken (profile.tx, requirements.tx, knowledge.tx)
+grammar/        # TextX-DSL-Grammatiken (profile.tx, requirements.tx, knowledge.tx, auswahl.tx)
 knowledge/      # Knowledge Layer (Taxonomie, Rollen, Meinungsregeln)
 codegen/        # Code-Generator aus Metamodell → src/models.py
-src/            # Core-Module (data_loader, dsl_writer, matching, advisor, pim_to_psm, llm, generators/)
+src/            # Core-Module (data_loader, dsl_writer, matching, projektauswahl, auswahl_dialog, advisor, pim_to_psm, llm, generators/)
 scripts/        # CLI-Skripte (import_profile, enrich_profile, anonymize_doc, extract, advise, generate)
 web/            # nur generierte Schemas; die Web-App ist geplant
 prompts/        # Claude-API-Prompt-Templates

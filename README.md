@@ -40,7 +40,7 @@ was beim Pflegen fehlt oder besser formuliert werden muss.
 | Prinzip | Rolle im Projekt |
 |---|---|
 | **DDD** — Domain-Driven Design | Fundament: Ubiquitous Language, Bounded Contexts, Aggregates |
-| **MDD** — Model-Driven Development | Drei TextX-DSLs → NetworkX-Graph → M2M/M2T-Transformationen |
+| **MDD** — Model-Driven Development | Vier TextX-DSLs → NetworkX-Graph → M2M/M2T-Transformationen |
 | **TDD** — Test-Driven Development | Tests parallel zur Implementierung, CI bei jedem Push |
 
 → Ausführlich: [COMPETENCIES.md](COMPETENCIES.md)
@@ -109,6 +109,7 @@ aus Nutzer-Korrekturen → AI Governance als erstklassige Kompetenz im Metamodel
 grammar/profile.tx       ← M2-Metamodell für die Datenbasis
 grammar/requirements.tx  ← M2-Metamodell für Stellenanforderungen
 grammar/knowledge.tx     ← M2-Metamodell für Knowledge Layer (Phase 7.6, ADR-012)
+grammar/auswahl.tx       ← M2-Metamodell für die Projektauswahl (ADR-015)
         │
         ▼ codegen/codegen.py
 src/models.py (auto-generiert)
@@ -117,6 +118,9 @@ data/<name>/<name>.profile  ×  angebote/<angebot>/<angebot>.req  ×  knowledge/
         │
         ▼ src/pim_to_psm.py (M2M: Graph-Transformation)
 PSM (maßgeschneidertes Profil)
+        │
+        ▼ src/projektauswahl.py (Vorschlag, im Dialog anpassbar)
+PSM mit Projektauswahl
         │
    ┌────┼────┐
    ▼    ▼    ▼
@@ -156,6 +160,8 @@ E-Mail (`.eml`) sein:
 ```powershell
 python scripts/extract.py angebote/<angebot>/<angebot>.txt   # → <angebot>.req
 python scripts/advise.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req
+python scripts/generate.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req `
+    --format word --dialog   # Projektauswahl prüfen, dann Word-Profil
 ```
 
 Alle weiteren Befehle (Import, Anreichern, Advisory, Anonymisierung) nach
@@ -179,7 +185,7 @@ Die Suite läuft ohne API-Key. Die CI prüft bei jedem Push Lint, Formatierung, 
 
 ## Datenhoheit & Anonymisierung
 
-- Persönliche `.profile`- und `.req`-Dateien gehören **nicht** ins Repo
+- Persönliche `.profile`-, `.req`- und `.auswahl`-Dateien gehören **nicht** ins Repo
   — `.gitignore` schützt sie aktiv
 - `data/example/` enthält nur anonymisierte Demo-Daten
 - Ebenfalls gitignored: `arbeitsdokumente/` (Quelldokumente, Auftraggeber-NDA-Material),

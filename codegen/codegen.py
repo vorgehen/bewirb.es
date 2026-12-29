@@ -1,5 +1,5 @@
 """
-codegen.py -- Generiert aus grammar/{profile,requirements,knowledge}.tx:
+codegen.py -- Generiert aus grammar/{profile,requirements,knowledge,auswahl}.tx:
   src/models.py        -- Pydantic-Klassen fuer alle Grammatik-Entitaeten
   src/graph_schema.py  -- NetworkX-Knotendefinitionen
   web/schemas.py       -- FastAPI Response-Schemas
@@ -39,6 +39,8 @@ _SKIP = frozenset(
         "KnowledgeElement",
         "RelationType",
         "CompetencyAreaName",
+        # auswahl.tx
+        "Darstellung",
     }
 )
 
@@ -214,7 +216,7 @@ def generate_web_schemas(metamodels: list[Any], grammar_files: list[Path]) -> st
 # Grammatiken, die Entitäten beitragen. Die Wurzel von profile.tx (`Profil`) und
 # von knowledge.tx bleibt handgeschrieben, weil sie die Elemente nach Typ sortiert
 # bündelt; `Anforderungen` aus requirements.tx wird generiert.
-_CODEGEN_GRAMMARS = ["profile.tx", "requirements.tx", "knowledge.tx"]
+_CODEGEN_GRAMMARS = ["profile.tx", "requirements.tx", "knowledge.tx", "auswahl.tx"]
 
 
 def main() -> None:

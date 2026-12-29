@@ -1,5 +1,5 @@
 # AUTO-GENERATED -- nicht manuell bearbeiten.
-# Quelle: grammar/{profile.tx, requirements.tx, knowledge.tx}  ->  codegen/codegen.py
+# Quelle: grammar/{profile.tx, requirements.tx, knowledge.tx, auswahl.tx}  ->  codegen/codegen.py
 
 NODE_TYPES: list[str] = [
     "Person",
@@ -27,6 +27,8 @@ NODE_TYPES: list[str] = [
     "WarnRule",
     "BoostRule",
     "DeprioritizeRule",
+    "Projektauswahl",
+    "Auswahleintrag",
 ]
 
 PERSON_ATTRS: list[str] = [
@@ -200,4 +202,12 @@ DEPRIORITIZERULE_ATTRS: list[str] = [
     "name",
     "indicators",
     "reason",
+]
+PROJEKTAUSWAHL_ATTRS: list[str] = [
+    "name",
+    "eintraege",
+]
+AUSWAHLEINTRAG_ATTRS: list[str] = [
+    "projekt",
+    "darstellung",
 ]

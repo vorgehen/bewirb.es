@@ -27,7 +27,7 @@ Abweichungen sind Bugs, keine Stilfragen.
 | `PSM` | Platform-Specific Model — das MaßgeschneidertesProfil für eine konkrete Ausschreibung |
 | `M2M` | Model-to-Model-Transformation — PIM × Anforderungen → PSM |
 | `M2T` | Model-to-Text-Transformation — PSM → Ausgabedatei (Word, Markdown) |
-| `Metamodell` | Die TextX-Grammatik (`profile.tx`, `requirements.tx`, `knowledge.tx`) — definiert, was ein gültiges Modell ist |
+| `Metamodell` | Die TextX-Grammatik (`profile.tx`, `requirements.tx`, `knowledge.tx`, `auswahl.tx`) — definiert, was ein gültiges Modell ist |
 
 ## Knowledge Layer
 
@@ -47,6 +47,7 @@ Die Begriffe des Knowledge Layers folgen der Grammatik `knowledge.tx` und sind d
 | `Treffer` | Eine Anforderung, die im Profil belegt ist. Die Regel dafür steht an genau einer Stelle (`src/matching.py`). |
 | `Lücke` | Eine Pflichtanforderung ohne Beleg, eingeordnet nach Art (strukturell, schließbar, nur nicht formuliert). |
 | `Relevanz` | Gewichtete Zahl der Treffer einer Projekterfahrung für eine Ausschreibung; steht im PSM. |
+| `Projektauswahl` | Festlegung je Ausschreibung, ob eine Projekterfahrung ausführlich, gekürzt oder gar nicht im MaßgeschneidertenProfil erscheint. Vorschlag aus der Relevanz, Entscheidung beim Profil-Inhaber. |
 | `Empfehlung` | Ergebnis der Bewertung: empfohlen, bedingt oder nicht empfohlen. |
 
 ## Bausteine je Bounded Context
@@ -56,7 +57,7 @@ Die Begriffe des Knowledge Layers folgen der Grammatik `knowledge.tx` und sind d
 | Profile | `data_loader`, `dsl_writer`, `profile_importer`, `profile_enricher` | `.profile` laden, validiert schreiben, importieren, anreichern |
 | Requirements | `extractor`, `data_loader` | Ausschreibung → `.req`, `.req` laden |
 | Knowledge | `knowledge_loader` | Taxonomie, Rollen und Meinungsregeln laden |
-| Matching | `matching`, `advisor`, `pim_to_psm` | Treffer bestimmen, Ausschreibung bewerten, PIM → PSM |
+| Matching | `matching`, `advisor`, `pim_to_psm`, `projektauswahl`, `auswahl_dialog` | Treffer bestimmen, Ausschreibung bewerten, PIM → PSM, Projekte auswählen |
 | Generation | `generators/markdown`, `generators/word` | PSM → Ausgabedatei |
 | Privacy | `anonymizer` | Dokumente vor jeder Weitergabe lokal anonymisieren |
 | Sharing (geplant) | — | Profillinks |
