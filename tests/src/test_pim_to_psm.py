@@ -150,3 +150,47 @@ def test_psm_leere_kategorien_werden_uebersprungen(tmp_path: Path) -> None:
     ordered = p["schluesselkompetenzen_ordered"]
     keys = {entry["key"] for entry in ordered}
     assert keys == {"programmierparadigmen", "fuehrungkompetenz"}
+
+
+def test_psm_bewertet_projekte_nach_relevanz() -> None:
+    profil = load_profile(EXAMPLE_PROFILE)
+    anf = load_requirements(EXAMPLE_REQ)
+    psm = transform(build_graph(profil), anf)
+    projekte = {
+        d["name"]: d for _, d in psm.nodes(data=True) if d.get("type") == "Projekterfahrung"
+    }
+    assert len(projekte) == len(profil.projekte)
+    for d in projekte.values():
+        assert {"treffer_must", "treffer_nice", "treffer_keywords", "relevanz", "relevant"} <= set(
+            d
+        )
+        assert d["relevant"] == bool(d["treffer_must"] or d["treffer_nice"])
+    # Das Java/Microservices-Projekt im Finanzsektor passt am besten zur Demo-Ausschreibung.
+    bestes = max(projekte.values(), key=lambda d: d["relevanz"])
+    assert bestes["name"] == profil.projekte[0].name
+    assert "Java" in bestes["treffer_must"]
+    assert bestes["branche_passt"] is True
+
+
+def test_psm_und_advisor_stimmen_ueberein() -> None:
+    """Was der Advisor als Treffer meldet, markiert auch das PSM — eine Matching-Logik."""
+    from src.advisor import evaluate_offer
+    from src.data_loader import Anforderungen
+    from src.knowledge_loader import default_knowledge_base
+
+    profil = load_profile(EXAMPLE_PROFILE)
+    anf = Anforderungen(rolle="X", must_have=["Microservices-Architektur", "Java oder Kotlin"])
+    result = evaluate_offer(profil, anf, default_knowledge_base())
+    psm = transform(build_graph(profil), anf)
+    assert result.matched_must_have == anf.must_have
+    assert any(
+        d.get("matched") for _, d in psm.nodes(data=True) if d.get("type") == "Wissensgebiet"
+    )
+
+
+def test_psm_ohne_anforderungen_markiert_nichts() -> None:
+    from src.data_loader import Anforderungen
+
+    profil = load_profile(EXAMPLE_PROFILE)
+    psm = transform(build_graph(profil), Anforderungen())
+    assert not any(d.get("relevant") for _, d in psm.nodes(data=True))

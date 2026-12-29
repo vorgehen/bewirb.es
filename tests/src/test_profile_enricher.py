@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
+from src.anonymizer import AnonymizeConfig
 from src.data_loader import load_profile
 from src.profile_enricher import (
     ProjektVorschlag,
@@ -77,16 +78,21 @@ def test_format_projekte_ohne_sektor_begriff_nutzt_label() -> None:
 
 
 def test_prompts_nennen_keine_echten_auftraggeber() -> None:
-    """Prompt-Templates sind öffentlich — sie dürfen keine realen Kunden oder deren
-    Systemnamen als Beispiele aufzählen."""
-    tabu = ("BaFin", "Bundesanstalt", "Telekom", "Vivento", "Bundesbank", "BBk", "ExperTeam")
-    tabu_systeme = ("APP", "BPS", "BAKIS", "BAKHUB")
-    for prompt in sorted((EXAMPLE_PROFILE.parents[2] / "prompts").glob("*.md")):
-        text = prompt.read_text(encoding="utf-8")
-        for name in tabu:
-            assert name not in text, f"{prompt.name}: {name}"
-        for name in tabu_systeme:
-            assert f"`{name}`" not in text, f"{prompt.name}: {name}"
+    """Prompt-Templates sind öffentlich — sie dürfen keine realen Auftraggeber oder
+    deren Systemnamen als Beispiele aufzählen.
+
+    Die Tabu-Liste selbst ist vertraulich und steht deshalb nicht im Repo: Der Test
+    liest die Schlüssel aus der lokalen, gitignorierten `anonymize_config.yaml`
+    (Abschnitt `replace`). Ohne diese Datei (z. B. in der CI) wird er übersprungen.
+    """
+    repo_root = EXAMPLE_PROFILE.parents[2]
+    config = AnonymizeConfig.load(repo_root / "anonymize_config.yaml")
+    if not config.replace:
+        pytest.skip("keine lokale anonymize_config.yaml mit replace-Einträgen")
+    for prompt in sorted((repo_root / "prompts").glob("*.md")):
+        text = prompt.read_text(encoding="utf-8").lower()
+        for name in config.replace:
+            assert name.lower() not in text, f"{prompt.name} nennt einen Tabu-Begriff"
 
 
 def test_format_wissensgebiete_nach_reihenfolge() -> None:
@@ -119,7 +125,8 @@ def test_strip_artifacts_laesst_plain_text_unveraendert() -> None:
 
 def test_escape_dsl_string_entwertet_quotes_und_backslash() -> None:
     assert _escape_dsl_string('Er sagte: "Hallo"') == 'Er sagte: \\"Hallo\\"'
-    assert _escape_dsl_string("Pfad: C:\\users") == "Pfad: C:\\\\users"
+    # TextX kennt nur \\" als Escape — ein Backslash bleibt wörtlich stehen
+    assert _escape_dsl_string("Pfad: C:\\users") == "Pfad: C:\\users"
 
 
 def test_update_kurzprofil_in_profile_aktualisiert(tmp_path: Path) -> None:
@@ -173,12 +180,10 @@ def test_generate_kurzprofil_calls_claude_and_strips(tmp_path: Path) -> None:
 
     fake_message = _FakeMessage(fake_text)
 
-    with patch("src.profile_enricher.anthropic.Anthropic") as MockClient:
+    with patch("src.llm.anthropic.Anthropic") as MockClient:
         instance = MockClient.return_value
         instance.messages.create.return_value = fake_message
-        # Workaround: isinstance-Check in generate_kurzprofil. Wir patchen TextBlock.
-        with patch("src.profile_enricher.TextBlock", _FakeBlock):
-            result = generate_kurzprofil(profil, zielgruppe="Standard")
+        result = generate_kurzprofil(profil, zielgruppe="Standard")
 
     assert result == "Ein Mock-Kurzprofil mit Quotes."
     instance.messages.create.assert_called_once()
@@ -203,11 +208,10 @@ def test_enrich_projekt_parses_json_response() -> None:
         def __init__(self, text: str) -> None:
             self.content = [_FakeBlock(text)]
 
-    with patch("src.profile_enricher.anthropic.Anthropic") as MockClient:
+    with patch("src.llm.anthropic.Anthropic") as MockClient:
         instance = MockClient.return_value
         instance.messages.create.return_value = _FakeMessage(fake_text)
-        with patch("src.profile_enricher.TextBlock", _FakeBlock):
-            result = enrich_projekt(profil, "Projekt_A", "Anonymisiertes Extrakt …")
+        result = enrich_projekt(profil, "Projekt_A", "Anonymisiertes Extrakt …")
 
     assert isinstance(result, ProjektVorschlag)
     assert "Microservices" in result.description
@@ -226,13 +230,10 @@ def test_enrich_projekt_unknown_id_raises() -> None:
         def __init__(self, text: str) -> None:
             self.content = [_FakeBlock(text)]
 
-    with patch("src.profile_enricher.anthropic.Anthropic") as MockClient:
+    with patch("src.llm.anthropic.Anthropic") as MockClient:
         instance = MockClient.return_value
         instance.messages.create.return_value = _FakeMessage('{"description":"x"}')
-        with (
-            patch("src.profile_enricher.TextBlock", _FakeBlock),
-            pytest.raises(KeyError),
-        ):
+        with pytest.raises(KeyError):
             enrich_projekt(profil, "NICHT_VORHANDEN", "Extrakt")
 
 

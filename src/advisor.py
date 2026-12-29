@@ -19,30 +19,15 @@ from textx.exceptions import TextXError
 
 from src.data_loader import Anforderungen, Profil, load_profile, load_requirements
 from src.knowledge_loader import KnowledgeBase, load_knowledge_base
-
-_log = logging.getLogger(__name__)
-
-
-# Gender-Marker: Architekt*in, Architekt:in, Architekt_in, Architekt/in,
-# Architekt*innen, Architekt:innen, Architekt/innen
-_GENDER_SUFFIX_RE = re.compile(r"([\*:/_])innen\b|([\*:/_])in\b", re.IGNORECASE)
-# Weibliche -in Endung (Architektin, Entwicklerin): konservativ nur nach
-# bestimmten Stämmen — naives Suffix-Stripping würde zu viele False-Positives
-# liefern ("Maschine", "Limousine"). Hier nur expliziert für übliche Rollen-Stämme.
-_FEMALE_ENDING_RE = re.compile(
-    r"\b(\w*(?:arbeiter|architekt|berater|consultant|developer|engineer|"
-    r"entwickler|expert|ingenieur|leiter|manager|programmierer|spezialist))in(?:nen)?\b",
-    re.IGNORECASE,
+from src.matching import (
+    ProfilIndex,
+    contains_term,
+    extract_known_techs,
+    index_for_profil,
+    match_term,
 )
 
-
-def _normalize_gender(text: str) -> str:
-    """Entfernt Gender-Marker (*in, :in, /in, _in, *innen) und ersetzt
-    weibliche -in/-innen-Endungen bei klaren Rollen-Stämmen durch maskuline Form.
-    """
-    text = _GENDER_SUFFIX_RE.sub("", text)
-    text = _FEMALE_ENDING_RE.sub(r"\1", text)
-    return text
+_log = logging.getLogger(__name__)
 
 
 # ─── Soft-Requirement-Erkennung ────────────────────────────────────────────
@@ -127,12 +112,14 @@ _SOFT_REQUIREMENT_PATTERNS = [
     (
         r"\b(Problem.?solving|Critical\s+thinking|Analytical\s+(thinking|skills)|"
         r"Team\s+(work|player|collaboration)|Communication\s+skills?|"
-        r"Self.?starter|Ownership|End.?to.?end\s+ownership|"
-        r"Entrepreneurial|Drive|Ambition|Leadership|"
+        r"Self.?starter|End.?to.?end\s+ownership|"
         r"Security\s+Mindset|Security.{0,15}aware(ness)?|"
         r"First\s+principles?\s+thinking|System(s)?\s+thinking)\b",
         "Soft Skill",
     ),
+    # Einzelwörter gelten nur allein stehend als Soft Skill — „Google Drive
+    # Administration" oder „Technical Leadership für 10 Entwickler" sind Anforderungen.
+    (r"^\s*(Ownership|Entrepreneurial|Drive|Ambition|Leadership)\s*$", "Soft Skill"),
     # Allgemein (zu generisch um spezifischer Skill zu sein)
     (r"^\s*Software\s+(development|engineering)\s*$", "Allgemein"),
     (r"^\s*(Programming|Coding)\s*$", "Allgemein"),
@@ -153,7 +140,7 @@ def _is_soft_requirement(term: str, kb: KnowledgeBase) -> tuple[bool, str]:
     2. Sonst: Pattern-Matching gegen Sprache/Sicherheit/Studium/etc.
     """
     # Wenn klare Tech-Anforderung enthalten: nicht als Soft-Req klassifizieren
-    if _extract_known_techs(term, kb):
+    if extract_known_techs(term, kb):
         return False, ""
 
     for pattern, kategorie in _SOFT_REQUIREMENT_PATTERNS:
@@ -161,27 +148,6 @@ def _is_soft_requirement(term: str, kb: KnowledgeBase) -> tuple[bool, str]:
             return True, kategorie
 
     return False, ""
-
-
-def _extract_known_techs(text: str, kb: KnowledgeBase) -> list[str]:
-    """Findet alle Knowledge-Technologien deren Name/Alias als ganzes Wort
-    im Text vorkommt. Word-Boundary verhindert dass z.B. 'Go' in 'Going' matcht.
-    Gender-Varianten (Architekt*in, Architektin) werden vor dem Matching normalisiert.
-    Gibt kanonische Tech-Namen zurück (Aliase werden aufgelöst).
-    """
-    normalized = _normalize_gender(text)
-    found: list[str] = []
-    for t in kb.technologies:
-        candidates = [t.name, *t.aliases]
-        for cand in candidates:
-            # Wort-Grenzen: Tech-Name darf vorne und hinten nicht von
-            # einem alphanumerischen Zeichen umgeben sein
-            pattern = r"(?<![A-Za-z0-9])" + re.escape(cand) + r"(?![A-Za-z0-9])"
-            if re.search(pattern, normalized, re.IGNORECASE):
-                if t.name not in found:
-                    found.append(t.name)
-                break
-    return found
 
 
 class GapType(StrEnum):
@@ -207,10 +173,10 @@ class ScoreBreakdown(BaseModel):
     technical_must_total: int = 0  # Nenner: anzahl echter Tech-Anforderungen
     matched_count: int = 0  # exakte/aliased/tokenisierte Treffer
     artikulation_count: int = 0  # halb-zählende Lücken
-    role_match_count: int = 0  # +0.15 pro Stück, max +0.30
+    role_match_count: int = 0  # +0.05 pro Stück, max +0.10
     raw_score: float = 0.0  # matched / total
     artikulation_bonus: float = 0.0  # 0.5 * artikulation / total
-    role_bonus: float = 0.0  # min(0.30, 0.15 * role_match)
+    role_bonus: float = 0.0  # min(0.10, 0.05 * role_match)
     final_score: float = 0.0  # gecapt auf 1.0
     verdict_reason: str = ""  # warum diese Empfehlung
 
@@ -232,65 +198,22 @@ class AdvisoryResult(BaseModel):
     breakdown: ScoreBreakdown = ScoreBreakdown()
 
 
-# ─── Profil-Text-Index ──────────────────────────────────────────────────────
-
-
-def _profile_text_index(profil: Profil) -> str:
-    """Konkateniert alle Profil-Texte für schnelle Substring-Suche (lowercase)."""
-    parts: list[str] = []
-    parts.append(profil.person.title)
-    parts.append(profil.person.kurzprofil)
-    for wg in profil.wissensgebiete:
-        parts.append(wg.titel)
-        parts.append(wg.architekturstil)
-        for kat in wg.kategorien:
-            parts.extend(kat.items)
-    for p in profil.projekte:
-        parts.append(p.title)
-        parts.append(p.description)
-        parts.append(p.rolle)
-        parts.extend(p.keywords)
-        parts.extend(p.achievements)
-    for w in profil.werdegang:
-        parts.extend([w.titel, w.beschreibung, w.arbeitgeber])
-    sk = profil.schluesselkompetenzen
-    if sk is not None:
-        for cat in (
-            sk.methodenkompetenz,
-            sk.fachkompetenz,
-            sk.fuehrungkompetenz,
-            sk.programmierparadigmen,
-        ):
-            parts.extend(cat)
-    return " ".join(p for p in parts if p).lower()
-
-
-def _profile_tech_set(profil: Profil, kb: KnowledgeBase) -> set[str]:
-    """Normalisierte Tech-Namen im Profil (Items aus Wissensgebieten,
-    Profil-Bezeichner durch Knowledge-Aliase aufgelöst)."""
-    result: set[str] = set()
-    for wg in profil.wissensgebiete:
-        for kat in wg.kategorien:
-            for item in kat.items:
-                canon = kb.normalize(item) or item
-                result.add(canon.lower())
-    return result
-
-
 # ─── Lücken-Klassifikation ──────────────────────────────────────────────────
 
 
-def classify_gap(term: str, profil: Profil, kb: KnowledgeBase) -> Gap:
+def classify_gap(
+    term: str, profil: Profil, kb: KnowledgeBase, index: ProfilIndex | None = None
+) -> Gap:
     """Entscheidet welche Schließbarkeits-Klasse für einen fehlenden Begriff gilt."""
     term_lower = term.lower()
-    profile_text = _profile_text_index(profil)
-    profile_techs = _profile_tech_set(profil, kb)
+    index = index or index_for_profil(profil, kb)
+    profile_techs = index.techs
 
     canon = kb.normalize(term) or term
 
-    # 1. ARTIKULATION: Begriff oder Alias taucht irgendwo im Profil-Text auf,
-    #    aber nicht als eigenständige Technology
-    if canon.lower() not in profile_techs and term_lower in profile_text:
+    # 1. ARTIKULATION: Begriff taucht als ganzes Wort bzw. ganze Phrase im
+    #    Profil-Text auf, aber nicht als eigenständige Technologie
+    if canon.lower() not in profile_techs and contains_term(term, index.full_text):
         return Gap(
             term=term,
             type=GapType.ARTIKULATION,
@@ -329,7 +252,7 @@ def classify_gap(term: str, profil: Profil, kb: KnowledgeBase) -> Gap:
     # 4. Multi-Token-Fallback: enthält der String mehrere bekannte Techs
     #    (z.B. "Java oder TypeScript")? Wenn ja, klassifizieren wir als
     #    Erfahrungslücke mit Verweis auf die enthaltenen bekannten Begriffe.
-    extracted = _extract_known_techs(term, kb)
+    extracted = extract_known_techs(term, kb)
     if extracted:
         return Gap(
             term=term,
@@ -388,59 +311,44 @@ def _anf_indicator_pool(anf: Anforderungen) -> list[str]:
 # ─── Hauptbewertung ────────────────────────────────────────────────────────
 
 
-def _verdict(score: float, structural_gaps: int) -> str:
-    if structural_gaps > 0:
-        return "✗ nicht empfohlen"
-    if score >= 0.80:
-        return "✓ Bewerbung empfohlen"
-    if score >= 0.50:
-        return "⚠ bedingt"
-    return "✗ nicht empfohlen"
+SCHWELLE_EMPFOHLEN = 0.80
+SCHWELLE_BEDINGT = 0.50
+# Die Rolle ist ein Indiz, kein Beleg: der Bonus darf eine Empfehlung stützen,
+# aber keine halbe Abdeckung über die Schwelle heben.
+ROLLEN_BONUS_PRO_TREFFER = 0.05
+ROLLEN_BONUS_MAX = 0.10
+
+EMPFOHLEN = "✓ Bewerbung empfohlen"
+BEDINGT = "⚠ bedingt"
+NICHT_EMPFOHLEN = "✗ nicht empfohlen"
 
 
-def _term_matches_profile(
-    term: str, profile_techs: set[str], profile_text: str, kb: KnowledgeBase
-) -> tuple[bool, str]:
-    """Prüft ob ein Anforderungs-String mit dem Profil matcht.
+def _verdict(score: float, structural_gaps: int, hat_must_have: bool) -> tuple[str, str]:
+    """Gibt (Empfehlung, Begründung) zurück.
 
-    Rückgabe: (matched, erklärung). Bei False ist erklärung "".
-
-    Vier Strategien:
-    1. Direkt: term ist exakt eine Tech im Profil
-    2. Alias: term → kanonische Tech über Knowledge-Alias
-    3. Tokenisiert: aus dem String wurden Knowledge-Tokens extrahiert,
-       mindestens eines davon ist im Profil als technology
-    4. Impliziter Profil-Match: einer der extrahierten Tokens taucht
-       irgendwo im Profil-Text auf (Projekt-Rolle, Schlüsselkompetenz, ...)
+    - Ohne jede Pflichtanforderung ist das Angebot nicht bewertbar → bedingt.
+    - Eine strukturelle Lücke ist ein Begriff, den der Knowledge Layer nicht
+      einordnen kann (oft eine Freitext-Phrase). Sie verhindert eine
+      uneingeschränkte Empfehlung, erzwingt aber keine Ablehnung: über die
+      entscheidet der Score.
     """
-    canon = kb.normalize(term) or term
-    if canon.lower() in profile_techs:
-        if canon == term:
-            return True, f"direkter Match: {term!r} im Profil als technology"
-        return True, f"über Alias: {term!r} → {canon!r}"
-
-    extracted = _extract_known_techs(term, kb)
-    direct_techs = [t for t in extracted if t.lower() in profile_techs]
-    if direct_techs:
-        return True, f"tokenisiert: erkannt → {', '.join(direct_techs)} (im Profil)"
-
-    # Impliziter Match: Knowledge-Term taucht im Profil-Text auf
-    for tech in extracted:
-        tech_obj = kb.technology_by_name(tech)
-        if tech_obj is None:
-            continue
-        candidates = [tech_obj.name, *tech_obj.aliases]
-        for cand in candidates:
-            pattern = r"(?<![A-Za-z0-9])" + re.escape(cand.lower()) + r"(?![A-Za-z0-9])"
-            if re.search(pattern, profile_text):
-                return True, f"Profil-Text-Match: {tech!r} via {cand!r}"
-    return False, ""
+    if not hat_must_have:
+        return BEDINGT, "keine Pflichtanforderungen in der .req — Extraktion prüfen"
+    if score < SCHWELLE_BEDINGT:
+        return NICHT_EMPFOHLEN, f"Score < 50% ({score:.0%})"
+    if structural_gaps > 0:
+        return BEDINGT, (
+            f"Score {score:.0%}, aber {structural_gaps} Anforderung(en) nicht einzuordnen "
+            "(weder im Profil noch im Knowledge Layer) — selbst prüfen"
+        )
+    if score >= SCHWELLE_EMPFOHLEN:
+        return EMPFOHLEN, f"Score ≥ 80% ({score:.0%})"
+    return BEDINGT, f"Score zwischen 50–80% ({score:.0%})"
 
 
 def evaluate_offer(profil: Profil, anf: Anforderungen, kb: KnowledgeBase) -> AdvisoryResult:
     """Bewertet ein einzelnes Stellenangebot gegen das Profil + Knowledge."""
-    profile_techs = _profile_tech_set(profil, kb)
-    profile_text = _profile_text_index(profil)
+    index = index_for_profil(profil, kb)
 
     # Soft-Requirements aus must_have herausfiltern — sie fließen nicht
     # in den technischen Score ein, sondern in voraussetzungen für Selbst-Check.
@@ -457,41 +365,30 @@ def evaluate_offer(profil: Profil, anf: Anforderungen, kb: KnowledgeBase) -> Adv
     missing_must: list[str] = []
     match_explanations: dict[str, str] = {}
     for term in technical_must:
-        ok, reason = _term_matches_profile(term, profile_techs, profile_text, kb)
-        if ok:
+        m = match_term(term, index, kb)
+        if m.matched:
             matched_must.append(term)
-            match_explanations[term] = reason
+            match_explanations[term] = m.reason
         else:
             missing_must.append(term)
 
     matched_nice: list[str] = []
     for term in anf.nice_to_have:
-        ok, reason = _term_matches_profile(term, profile_techs, profile_text, kb)
-        if ok:
+        m = match_term(term, index, kb)
+        if m.matched:
             matched_nice.append(term)
-            match_explanations[term] = reason
+            match_explanations[term] = m.reason
 
     # Rolle als zusätzlichen Match-Indikator auswerten (mit Profil-Text-Fallback)
     role_match: list[str] = []
     if anf.rolle:
-        for tech in _extract_known_techs(anf.rolle, kb):
-            tech_obj = kb.technology_by_name(tech)
-            if (
-                tech.lower() in profile_techs
-                or tech_obj is not None
-                and any(
-                    re.search(
-                        r"(?<![A-Za-z0-9])" + re.escape(c.lower()) + r"(?![A-Za-z0-9])",
-                        profile_text,
-                    )
-                    for c in [tech_obj.name, *tech_obj.aliases]
-                )
-            ):
+        for tech in extract_known_techs(anf.rolle, kb):
+            if match_term(tech, index, kb).matched:
                 role_match.append(tech)
 
-    gaps = [classify_gap(term, profil, kb) for term in missing_must]
+    gaps = [classify_gap(term, profil, kb, index) for term in missing_must]
 
-    # Strukturelle Lücken senken den Score automatisch via _verdict;
+    # Strukturelle Lücken begrenzen die Empfehlung (siehe _verdict);
     # Artikulations-Lücken werden hier zu Stärken-Hinweisen (das fehlt nur im
     # tech-Eintrag, ist aber im Profil-Text).
     strengths_underused: list[str] = []
@@ -511,22 +408,14 @@ def evaluate_offer(profil: Profil, anf: Anforderungen, kb: KnowledgeBase) -> Adv
     # Artikulations-Lücken zählen halb mit (vorhanden, nur nicht artikuliert)
     artikulation_count = sum(1 for g in gaps if g.type == GapType.ARTIKULATION)
     artikulation_bonus = 0.5 * artikulation_count / total if total > 0 else 0.0
-    # Rolle-Match: jeder Treffer +0.15 (max 0.30)
-    role_bonus = min(0.30, 0.15 * len(role_match))
+    role_bonus = min(ROLLEN_BONUS_MAX, ROLLEN_BONUS_PRO_TREFFER * len(role_match))
+    if not anf.must_have:
+        # Nichts gefordert heißt nichts belegt: nicht mit 100 % ausweisen.
+        raw_score = role_bonus = 0.0
     effective_score = min(1.0, raw_score + artikulation_bonus + role_bonus)
 
     structural_count = sum(1 for g in gaps if g.type == GapType.STRUKTURELL)
-    verdict = _verdict(effective_score, structural_count)
-    if structural_count > 0:
-        verdict_reason = (
-            f"strukturelle Lücke(n) blockieren " f"({structural_count}× nicht im Knowledge Layer)"
-        )
-    elif effective_score >= 0.80:
-        verdict_reason = f"Score ≥ 80% ({effective_score:.0%})"
-    elif effective_score >= 0.50:
-        verdict_reason = f"Score zwischen 50–80% ({effective_score:.0%})"
-    else:
-        verdict_reason = f"Score < 50% ({effective_score:.0%})"
+    verdict, verdict_reason = _verdict(effective_score, structural_count, bool(anf.must_have))
 
     breakdown = ScoreBreakdown(
         technical_must_total=total,

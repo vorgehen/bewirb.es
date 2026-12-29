@@ -64,9 +64,9 @@ def test_read_text_eml_nur_html(extract_mod: ModuleType, tmp_path: Path) -> None
 def test_main_laesst_ausschreibung_im_angebotsordner(
     extract_mod: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    angebot = tmp_path / "angebote" / "suri"
+    angebot = tmp_path / "angebote" / "beispiel"
     angebot.mkdir(parents=True)
-    quelle = angebot / "suri.txt"
+    quelle = angebot / "beispiel.txt"
     quelle.write_text("Java-Entwickler gesucht", encoding="utf-8")
     aufrufe: list[tuple[str, Path, str]] = []
 
@@ -79,7 +79,7 @@ def test_main_laesst_ausschreibung_im_angebotsordner(
 
     extract_mod.main()
 
-    assert aufrufe == [("Java-Entwickler gesucht", angebot / "suri.req", "suri")]
+    assert aufrufe == [("Java-Entwickler gesucht", angebot / "beispiel.req", "beispiel")]
     assert quelle.exists()
     assert not (angebot / "done").exists()
 

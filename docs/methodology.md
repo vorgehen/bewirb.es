@@ -37,10 +37,10 @@ Dieses Projekt demonstriert vier ineinandergreifende Prinzipien als gelebte Prax
 **Rolle:** Formalisierung des Domänenmodells als ausführbares Artefakt.
 
 **Umsetzung:**
-- `grammar/profile.tx` + `grammar/requirements.tx` → M2-Metamodelle
+- `grammar/profile.tx`, `grammar/requirements.tx`, `grammar/knowledge.tx` → M2-Metamodelle
 - `codegen/codegen.py` → generiert `src/models.py`, `src/graph_schema.py`, `web/schemas.py`
 - `src/pim_to_psm.py` → M2M-Transformation (PIM × Anforderungen → PSM)
-- `src/generators/` → M2T-Transformationen (PSM → Word/HTML/MD/...)
+- `src/generators/` → M2T-Transformationen (PSM → Word, Markdown)
 
 **Schlüsselerkenntnis:** Code ist Konsequenz des Modells, nicht umgekehrt. Grammatikänderung propagiert automatisch.
 
@@ -49,11 +49,11 @@ Dieses Projekt demonstriert vier ineinandergreifende Prinzipien als gelebte Prax
 **Rolle:** Qualitätssicherung. Jede Funktion hat Tests vor "fertig".
 
 **Umsetzung:**
-- 6 Testebenen: Grammar → Codegen → DataLoader → M2M → Contract → API
+- Testebenen: Grammatik → Codegen → Loader → Matching/M2M → Generatoren (Snapshot) → CLI (End-to-End)
 - Pytest-Marker: `@pytest.mark.unit`, `@pytest.mark.integration`, `@pytest.mark.snapshot`
-- Contract-Tests: Claude API gemockt — Matching-Tests brauchen keinen API-Key
-- CI: `pytest tests/ -m "not integration"` läuft bei jedem Push (GitHub Actions)
-- Statische Analyse: ruff, mypy, bandit via pre-commit + CI
+- Claude API in Tests gemockt (`src/llm.py`) — die Suite braucht keinen API-Key
+- CI: `pytest tests/ -m "not integration and not eval"` läuft bei jedem Push (GitHub Actions)
+- Statische Analyse: ruff (Lint und Format), mypy, bandit via pre-commit + CI; dazu Codegen-Abgleich und Strict-Build der Doku
 
 **Schlüsselerkenntnis:** Deterministische Matching-Logik (Graph) ist vollständig testbar. KI-Aufrufe werden durch Contract-Tests mit Mocks abgesichert.
 
@@ -62,9 +62,10 @@ Dieses Projekt demonstriert vier ineinandergreifende Prinzipien als gelebte Prax
 **Rolle:** Prozess. KI als verstärkendes Werkzeug unter menschlicher Kontrolle.
 
 **Im Produkt (Claude API):**
-- `src/input_processor.py` — Freitext → strukturierte Anforderungen
-- `src/ai_refiner.py` — PSM-Texte auf Ausschreibung zuspitzen
-- `src/generators/anschreiben_generator.py` — Anschreiben verfassen
+- `src/extractor.py` — Freitext → strukturierte Anforderungen
+- `src/profile_importer.py` — bestehende Dokumente → `.profile`-Entwurf
+- `src/profile_enricher.py` — Kurzprofil und Projektbeschreibungen verbessern
+- `src/llm.py` — der eine Zugang zur API für alle drei
 
 **Im Prozess (Claude Code):**
 - Planung: iterativer Dialog → dieser Plan entstand in ~20 Iterationen

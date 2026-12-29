@@ -47,6 +47,11 @@ def build_graph(profil: Profil) -> nx.DiGraph[str]:
             start=projekt.start,
             end=projekt.end,
             rolle=projekt.rolle,
+            description=projekt.description,
+            keywords=list(projekt.keywords),
+            achievements=list(projekt.achievements),
+            branche=projekt.branche.label or projekt.branche.name,
+            branche_id=projekt.branche.name,
         )
         g.add_edge(person_id, proj_id, rel="hat_projekt")
         for wg in projekt.uses:

@@ -10,6 +10,7 @@ Default-Ausgabe: textuell für Konsole. JSON via --json.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
 from pathlib import Path
@@ -23,8 +24,8 @@ from src.data_loader import load_profile, load_requirements
 from src.knowledge_loader import load_knowledge_base
 
 # Ensure UTF-8 console output on Windows (PowerShell)
-if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
-    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
+if isinstance(sys.stdout, io.TextIOWrapper) and sys.stdout.encoding.lower() != "utf-8":
+    sys.stdout.reconfigure(encoding="utf-8")
 
 
 def print_single_offer(profil_path: Path, req_path: Path, as_json: bool) -> None:
@@ -51,11 +52,13 @@ def print_single_offer(profil_path: Path, req_path: Path, as_json: bool) -> None
             f"  Roh-Score:           {bd.matched_count}/{bd.technical_must_total} "
             f"technische must_have getroffen = {bd.raw_score:.0%}"
         )
-    else:
+    elif anf.must_have:
         print(
             "  Roh-Score:           keine technischen must_have im Angebot "
             "(nur Voraussetzungen) → 100%"
         )
+    else:
+        print("  Roh-Score:           keine must_have im Angebot → nicht bewertbar")
     if bd.artikulation_bonus > 0:
         print(
             f"  + Artikulations-Bonus: {bd.artikulation_count} Lücke(n) zählen halb "
@@ -64,7 +67,7 @@ def print_single_offer(profil_path: Path, req_path: Path, as_json: bool) -> None
     if bd.role_bonus > 0:
         print(
             f"  + Rolle-Bonus:       {bd.role_match_count} Knowledge-Treffer aus rolle "
-            f"= +{bd.role_bonus:.0%} (max +30%)"
+            f"= +{bd.role_bonus:.0%} (max +10%)"
         )
     print(f"  = Final-Score:       {bd.final_score:.0%}")
     print()

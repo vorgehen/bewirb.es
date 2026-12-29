@@ -9,10 +9,12 @@ Verwendung in Phase 8a Advisory; entkoppelt von src.matcher und src.advisor.
 
 from __future__ import annotations
 
+from functools import cache
 from pathlib import Path
 
 from pydantic import BaseModel
-from textx import metamodel_from_file
+
+from src.dsl_writer import metamodel
 
 GRAMMAR_FILE = Path(__file__).parent.parent / "grammar" / "knowledge.tx"
 KNOWLEDGE_DIR = Path(__file__).parent.parent / "knowledge"
@@ -37,7 +39,12 @@ class RoleProfile(BaseModel):
     name: str
     title: str = ""
     sfia_level: int = 0
+    # Spanne der SFIA-Stufen, in der die Rolle üblich ist (optional in der Grammatik)
+    sfia_min: int | None = None
+    sfia_max: int | None = None
     description: str = ""
+    # Abgrenzung zu benachbarten Rollen
+    abgrenzung: list[str] = []
     # competencies: area -> dict mit erwartet/wuenschenswert
     competencies: dict[str, dict[str, list[str]]] = {}
 
@@ -127,7 +134,11 @@ def _to_role(obj: object) -> RoleProfile:
         name=getattr(obj, "name", ""),
         title=getattr(obj, "title", "") or "",
         sfia_level=int(getattr(obj, "sfia_level", 0) or 0),
+        # textX liefert 0 für ein nicht gesetztes INT; SFIA-Stufen beginnen bei 1.
+        sfia_min=int(getattr(obj, "sfia_min", 0) or 0) or None,
+        sfia_max=int(getattr(obj, "sfia_max", 0) or 0) or None,
         description=getattr(obj, "description", "") or "",
+        abgrenzung=list(getattr(obj, "abgrenzung", []) or []),
         competencies=competencies,
     )
 
@@ -150,7 +161,7 @@ def load_knowledge_base(knowledge_dir: Path = KNOWLEDGE_DIR) -> KnowledgeBase:
     if not knowledge_dir.exists():
         return KnowledgeBase()
 
-    mm = metamodel_from_file(str(GRAMMAR_FILE))
+    mm = metamodel(GRAMMAR_FILE.name)
 
     technologies: list[Technology] = []
     relations: list[TechnologyRelation] = []
@@ -191,3 +202,9 @@ def load_knowledge_base(knowledge_dir: Path = KNOWLEDGE_DIR) -> KnowledgeBase:
             deprioritize_rules=deprioritize_rules,
         ),
     )
+
+
+@cache
+def default_knowledge_base() -> KnowledgeBase:
+    """Knowledge Layer aus `knowledge/` — pro Prozess einmal geladen."""
+    return load_knowledge_base()

@@ -1,59 +1,60 @@
 # 6. Laufzeitsicht
 
-## Szenario 1: Profilgenerierung (Hauptpfad)
+Alle Szenarien beschreiben den Ist-Stand.
 
-Der Nutzer hat eine Ausschreibung als Freitext und möchte ein maßgeschneidertes Profil erzeugen.
+## Szenario 1: Bewerben — von der Ausschreibung zum Profil
 
 ```mermaid
 sequenceDiagram
     actor Nutzer
-    participant CLI as generate_profile.py
-    participant IP as InputProcessor
-    participant AI as AiRefiner (Claude API)
-    participant DL as DataLoader
-    participant P2P as PimToPsm
-    participant Gen as Generatoren
+    participant EX as extract.py
+    participant LLM as llm (Claude API)
+    participant DSL as dsl_writer
+    participant AD as advise.py
+    participant GEN as generate.py
 
-    Nutzer->>CLI: --profile mein.profile --text ausschreibung.txt
-    CLI->>IP: extract_requirements(ausschreibung.txt)
-    IP->>AI: Prompt: Freitext → strukturierte Anforderungen
-    AI-->>IP: JSON (Rolle, MustHave, NiceToHave, Keywords)
-    IP-->>CLI: job.req (TextX-valide Datei)
+    Nutzer->>EX: Ausschreibung (Text, HTML oder .eml)
+    EX->>LLM: Prompt extract_requirements.md
+    LLM-->>EX: JSON (Rolle, must_have, nice_to_have, Keywords)
+    EX->>DSL: Werte escapen, gegen requirements.tx prüfen
+    DSL-->>Nutzer: angebot.req
 
-    CLI->>DL: load(mein.profile)
-    DL-->>CLI: PIM-Graph (NetworkX)
-    CLI->>DL: load(job.req)
-    DL-->>CLI: Anforderungs-Graph
+    Nutzer->>AD: mein.profile + angebot.req
+    AD-->>Nutzer: Score, Lücken, Empfehlung
 
-    CLI->>P2P: transform(PIM-Graph, Anforderungs-Graph)
-    P2P->>P2P: Graph-Traversierung + Scoring
-    P2P->>AI: Prompt: Texte auf Ausschreibung zuspitzen (optional)
-    AI-->>P2P: verfeinerte Beschreibungen
-    P2P-->>CLI: PSM-Graph
-
-    CLI->>Gen: generate_all(PSM-Graph)
-    Gen-->>Nutzer: job_output.docx + .pdf + .html + highlights.docx + anschreiben.docx
+    Nutzer->>GEN: mein.profile + angebot.req
+    GEN->>GEN: Graph bauen, PIM → PSM, Relevanz je Projekt
+    GEN-->>Nutzer: Profil als Markdown oder Word
 ```
 
-## Szenario 2: Ausschreiber öffnet Profillink
+Bewertung und Generierung laufen ohne API. Beide nutzen dieselben Matching-Regeln
+(`src/matching.py`), deshalb zeigt `generate.py` denselben Score wie `advise.py`.
+
+Ist die Antwort der API abgeschnitten oder abgelehnt, bricht die Extraktion mit einer
+Fehlermeldung ab. Verletzt das Ergebnis die Grammatik, wird keine Datei geschrieben.
+
+## Szenario 2: Pflegen — Projekt aus Kundendokumenten anreichern
 
 ```mermaid
 sequenceDiagram
-    actor Ausschreiber
-    participant Web as FastAPI (web/app.py)
-    participant DB as SQLite (Link-Store)
-    participant FS as Dateisystem (PSM)
+    actor Nutzer
+    participant AN as anonymize_doc.py
+    participant EN as enrich_profile.py
+    participant LLM as llm (Claude API)
+    participant DSL as dsl_writer
 
-    Ausschreiber->>Web: GET /p/{uuid}
-    Web->>DB: lookup(uuid)
-    DB-->>Web: Link-Eintrag (Ablaufdatum, PSM-Pfad)
-    alt Link abgelaufen
-        Web-->>Ausschreiber: 410 Gone — "Profil nicht mehr verfügbar"
-    else Link gültig
-        Web->>DB: increment Zugriffszähler
-        Web->>FS: load PSM
-        FS-->>Web: PSM-Daten
-        Web-->>Ausschreiber: HTML-Profilseite mit PDF-Download
+    Nutzer->>AN: Kundendokumente
+    AN-->>Nutzer: anonymisierter Extrakt + Audit-Log
+    Nutzer->>EN: mein.profile, Projekt-ID, Extrakt
+    EN->>EN: Extrakt erneut prüfen
+    alt Extrakt enthält noch Treffer der Anonymisierung
+        EN-->>Nutzer: Abbruch vor jedem API-Aufruf
+    else Extrakt ist sauber
+        EN->>LLM: Prompt enrich_projekt.md
+        LLM-->>EN: Vorschlag (Beschreibung, Ergebnisse)
+        EN-->>Nutzer: Vorschlag zur Durchsicht
+        Nutzer->>EN: --apply
+        EN->>DSL: Block ersetzen, gegen profile.tx prüfen, atomar schreiben
     end
 ```
 
@@ -63,14 +64,15 @@ sequenceDiagram
 sequenceDiagram
     actor Entwickler
     participant CG as codegen.py
-    participant TX as TextX (profile.tx)
+    participant TX as TextX
     participant FS as Dateisystem
 
     Entwickler->>CG: python codegen/codegen.py
-    CG->>TX: parse grammar/profile.tx
-    TX-->>CG: Metamodell (Klassen, Attribute, Referenzen)
-    CG->>FS: write src/models.py (Pydantic-Klassen)
-    CG->>FS: write src/graph_schema.py (NetworkX-Knoten)
-    CG->>FS: write web/schemas.py (FastAPI-Schemas)
-    CG-->>Entwickler: "3 Dateien generiert"
+    CG->>TX: profile.tx, requirements.tx, knowledge.tx
+    TX-->>CG: Metamodelle (Klassen, Attribute, Referenzen)
+    CG->>FS: src/models.py
+    CG->>FS: src/graph_schema.py
+    CG->>FS: web/schemas.py
 ```
+
+Die CI führt denselben Lauf aus und vergleicht das Ergebnis mit dem eingecheckten Stand.

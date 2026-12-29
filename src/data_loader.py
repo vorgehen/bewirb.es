@@ -4,9 +4,10 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
-from textx import metamodel_from_file
 
+from src.dsl_writer import metamodel
 from src.models import (
+    Anforderungen,
     Auftraggeber,
     Ausbildung,
     Branche,
@@ -26,6 +27,9 @@ from src.models import (
 
 GRAMMAR_DIR = Path(__file__).parent.parent / "grammar"
 
+# `Anforderungen` wird aus requirements.tx generiert und hier für Aufrufer re-exportiert.
+__all__ = ["Anforderungen", "Profil", "load_profile", "load_requirements"]
+
 
 class Profil(BaseModel):
     person: Person
@@ -42,16 +46,18 @@ class Profil(BaseModel):
     publikationen: list[Publikation] = []
 
 
-class Anforderungen(BaseModel):
-    name: str = ""
-    rolle: str = ""
-    zielgruppe: str = ""
-    branchen: list[str] = []
-    must_have: list[str] = []
-    nice_to_have: list[str] = []
-    keywords: list[str] = []
-    context: str = ""
-    expires: str = ""
+def _pruefe_zeitraum(art: str, name: str, start: str, end: str) -> None:
+    """Meldet unmögliche Monate und ein Ende vor dem Beginn mit Namen des Eintrags."""
+    for wert in (start, end):
+        if wert and wert != "today" and not 1 <= int(wert[5:7]) <= 12:
+            raise ValueError(f"{art} {name!r}: {wert!r} ist kein gültiger Monat (JJJJ-MM).")
+    if start and end and end != "today" and end < start:
+        raise ValueError(f"{art} {name!r}: Ende {end} liegt vor dem Beginn {start}.")
+
+
+def _einmalig(art: str, name: str, vorhandene: dict[str, Any]) -> None:
+    if name in vorhandene:
+        raise ValueError(f"{art} {name!r} ist in der Profil-Datei mehrfach definiert.")
 
 
 def _resolve_foto(foto: str | None, profile_dir: Path) -> str:
@@ -218,8 +224,7 @@ def load_profile(path: Path) -> Profil:
     if not path.exists():
         raise FileNotFoundError(f"Profil-Datei nicht gefunden: {path}")
 
-    mm = metamodel_from_file(str(GRAMMAR_DIR / "profile.tx"))
-    model = mm.model_from_file(str(path))
+    model = metamodel("profile.tx").model_from_file(str(path))
 
     branchen_map: dict[str, Branche] = {}
     auftraggeber_map: dict[str, Auftraggeber] = {}
@@ -237,11 +242,15 @@ def load_profile(path: Path) -> Profil:
         cls_name = elem.__class__.__name__
         if cls_name == "Branche":
             b = _to_branche(elem)
+            _einmalig("Branche", b.name, branchen_map)
             branchen_map[b.name] = b
         elif cls_name == "Auftraggeber":
             a = _to_auftraggeber(elem)
+            _einmalig("Auftraggeber", a.name, auftraggeber_map)
             auftraggeber_map[a.name] = a
         elif cls_name == "Person":
+            if person is not None:
+                raise ValueError(f"Mehr als eine Person in Profil-Datei: {path}")
             person = _to_person(elem, path.resolve().parent)
         elif cls_name == "Ausbildung":
             ausbildungen.append(_to_ausbildung(elem))
@@ -252,6 +261,8 @@ def load_profile(path: Path) -> Profil:
         elif cls_name == "Werdegang":
             werdegang.append(_to_werdegang(elem))
         elif cls_name == "Schluesselkompetenzen":
+            if schluesselkompetenzen is not None:
+                raise ValueError(f"Mehr als ein Block schluesselkompetenzen in: {path}")
             schluesselkompetenzen = _to_schluesselkompetenzen(elem)
         elif cls_name == "WissenschaftlichesInteresse":
             wissenschaftliche_interessen.append(_to_wissenschaftliches_interesse(elem))
@@ -259,6 +270,7 @@ def load_profile(path: Path) -> Profil:
             publikationen.append(_to_publikation(elem))
         elif cls_name == "Wissensgebiet":
             wg = _to_wissensgebiet(elem)
+            _einmalig("Wissensgebiet", wg.name, wg_map)
             wg_map[wg.name] = wg
 
     wissensgebiete = sorted(wg_map.values(), key=lambda w: w.reihenfolge)
@@ -268,6 +280,16 @@ def load_profile(path: Path) -> Profil:
         for elem in model.elements
         if elem.__class__.__name__ == "Projekterfahrung"
     ]
+
+    projekt_namen: dict[str, Any] = {}
+    for projekt in projekte:
+        _einmalig("Projekt", projekt.name, projekt_namen)
+        projekt_namen[projekt.name] = projekt
+        _pruefe_zeitraum("Projekt", projekt.name, projekt.start, projekt.end)
+    for ausbildung in ausbildungen:
+        _pruefe_zeitraum("Ausbildung", ausbildung.name, ausbildung.start, ausbildung.end)
+    for station in werdegang:
+        _pruefe_zeitraum("Werdegang", station.name, station.start, station.end)
 
     if person is None:
         raise ValueError(f"Keine Person in Profil-Datei gefunden: {path}")
@@ -292,8 +314,7 @@ def load_requirements(path: Path) -> Anforderungen:
     if not path.exists():
         raise FileNotFoundError(f"Anforderungs-Datei nicht gefunden: {path}")
 
-    mm = metamodel_from_file(str(GRAMMAR_DIR / "requirements.tx"))
-    model = mm.model_from_file(str(path))
+    model = metamodel("requirements.tx").model_from_file(str(path))
 
     return Anforderungen(
         name=model.name or "",

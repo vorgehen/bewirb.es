@@ -1,5 +1,5 @@
 # AUTO-GENERATED -- nicht manuell bearbeiten.
-# Quelle: grammar/{profile.tx, knowledge.tx}  ->  codegen/codegen.py
+# Quelle: grammar/{profile.tx, requirements.tx, knowledge.tx}  ->  codegen/codegen.py
 from __future__ import annotations
 
 from pydantic import BaseModel
@@ -128,6 +128,18 @@ class Publikation(BaseModel):
     url: str = ""
 
 
+class Anforderungen(BaseModel):
+    name: str = ""
+    rolle: str = ""
+    zielgruppe: str = ""
+    branchen: list[str] = []
+    must_have: list[str] = []
+    nice_to_have: list[str] = []
+    keywords: list[str] = []
+    context: str = ""
+    expires: str = ""
+
+
 class Technology(BaseModel):
     name: str = ""
     category: str = ""
@@ -151,8 +163,8 @@ class RoleProfile(BaseModel):
     name: str = ""
     title: str = ""
     sfia_level: int
-    sfia_min: int
-    sfia_max: int
+    sfia_min: int | None = None
+    sfia_max: int | None = None
     description: str = ""
     competencies: list[CompetencyArea] = []
     abgrenzung: list[str] = []

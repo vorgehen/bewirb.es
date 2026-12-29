@@ -18,4 +18,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install mkdocs mkdocs-material mkdocs-mermaid2-plugin
-      - run: mkdocs gh-deploy --force
+      - run: mkdocs gh-deploy --force --strict

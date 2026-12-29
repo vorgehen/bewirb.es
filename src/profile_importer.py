@@ -11,20 +11,13 @@ import re
 from collections.abc import Iterable
 from pathlib import Path
 
-import anthropic
-from anthropic.types import TextBlock
 from docx import Document
-from dotenv import load_dotenv
-from textx import metamodel_from_file
 
-# .env wird beim Import einmal geladen, damit ANTHROPIC_API_KEY ohne
-# manuelles Preloading verfügbar ist (idempotent, überschreibt keine
-# bereits gesetzten Umgebungsvariablen).
-load_dotenv()
+from src.dsl_writer import validate
+from src.llm import MODEL_TEXT, complete, render_prompt
 
-PROMPT_FILE = Path(__file__).parent.parent / "prompts" / "import_profile.md"
-GRAMMAR_FILE = Path(__file__).parent.parent / "grammar" / "profile.tx"
-MODEL = "claude-sonnet-4-6"
+PROMPT = "import_profile.md"
+MODEL = MODEL_TEXT
 # 16000 erlaubt das vollständige Profil eines erfahrenen Freelancers
 # (~550 Zeilen DSL) ohne Cutoff. Beobachtung: 8000 reichte für ein
 # vielprojektiges CV nicht aus.
@@ -78,8 +71,7 @@ def merge_documents(files: Iterable[Path]) -> str:
 
 
 def _load_prompt(profil_text: str) -> str:
-    template = PROMPT_FILE.read_text(encoding="utf-8")
-    return template.replace("{{profil_text}}", profil_text)
+    return render_prompt(PROMPT, {"profil_text": profil_text})
 
 
 def _strip_code_fences(text: str) -> str:
@@ -107,17 +99,8 @@ def _clean_markdown_artifacts(text: str) -> str:
 
 def call_claude_for_profile(profil_text: str) -> str:
     """Sendet den Text an Claude und gibt den rohen DSL-Output zurück."""
-    client = anthropic.Anthropic()
-    prompt = _load_prompt(profil_text)
-    message = client.messages.create(
-        model=MODEL,
-        max_tokens=MAX_TOKENS,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    block = message.content[0]
-    if not isinstance(block, TextBlock):
-        raise ValueError(f"Unerwarteter Block-Typ: {type(block)}")
-    text = _strip_code_fences(block.text)
+    antwort = complete(_load_prompt(profil_text), model=MODEL, max_tokens=MAX_TOKENS)
+    text = _strip_code_fences(antwort)
     return _clean_markdown_artifacts(text)
 
 
@@ -125,9 +108,8 @@ def call_claude_for_profile(profil_text: str) -> str:
 
 
 def validate_profile_dsl(dsl_text: str) -> None:
-    """Wirft TextXSyntaxError wenn der DSL-Text die Grammatik verletzt."""
-    mm = metamodel_from_file(str(GRAMMAR_FILE))
-    mm.model_from_str(dsl_text)
+    """Wirft DslValidationError (ein ValueError), wenn der DSL-Text die Grammatik verletzt."""
+    validate(dsl_text, "profile.tx")
 
 
 # ─── Orchestrierung ─────────────────────────────────────────────────────────
