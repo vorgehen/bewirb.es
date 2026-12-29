@@ -11,10 +11,11 @@ import argparse
 import sys
 from pathlib import Path
 
+from src.advisor import evaluate_offer
 from src.data_loader import load_profile, load_requirements
 from src.generators.markdown import generate_markdown
 from src.graph_builder import build_graph
-from src.matcher import match_profile_to_requirements
+from src.knowledge_loader import default_knowledge_base
 from src.pim_to_psm import transform
 
 
@@ -49,11 +50,14 @@ def main() -> None:
 
     if args.anforderungen:
         anf = load_requirements(args.anforderungen)
-        result = match_profile_to_requirements(profil, anf)
-        print(f"Match-Score: {result.score:.0%}")
+        # Dieselbe Bewertung wie scripts/advise.py — nur als Kurzfassung.
+        result = evaluate_offer(profil, anf, default_knowledge_base())
+        print(f"Match-Score: {result.score:.0%}  ({result.empfehlung})")
         print(f"Treffer must_have:  {', '.join(result.matched_must_have) or '—'}")
-        if result.missing_must_have:
-            print(f"Fehlend must_have:  {', '.join(result.missing_must_have)}")
+        if result.gaps:
+            print(f"Fehlend must_have:  {', '.join(g.term for g in result.gaps)}")
+        if result.voraussetzungen:
+            print(f"Selbst zu prüfen:   {', '.join(t for t, _ in result.voraussetzungen)}")
         if result.matched_nice_to_have:
             print(f"Treffer nice_to_have: {', '.join(result.matched_nice_to_have)}")
         stem = args.anforderungen.stem

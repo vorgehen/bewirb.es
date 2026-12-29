@@ -32,9 +32,9 @@ Qualität
 | | |
 |---|---|
 | **Quelle** | Nutzer mit bestehendem `.profile` (≤20 Projekte) |
-| **Stimulus** | `generate_profile.py --profile mein.profile --req job.req` |
-| **Antwort** | Alle Ausgabedateien (Word, PDF, HTML, Highlights) erzeugt |
-| **Messung** | Gesamtlaufzeit <5 Minuten inkl. Claude API-Aufrufe |
+| **Stimulus** | `python scripts/generate.py mein.profile job.req --format word` |
+| **Antwort** | Das maßgeschneiderte Profil ist als Word-Datei erzeugt |
+| **Messung** | Laufzeit im Sekundenbereich; die Generierung ruft keine API auf |
 
 ### Q3 — Grammatik-Erweiterbarkeit (Wartbarkeit)
 
@@ -49,7 +49,7 @@ Qualität
 | | |
 |---|---|
 | **Stimulus** | Zweiter Nutzer klont das Repo, legt eigene `data/mein.profile` und `.env` an |
-| **Antwort** | `generate_profile.py` läuft mit seinen Daten ohne Code-Änderung |
+| **Antwort** | `scripts/generate.py` läuft mit seinen Daten ohne Code-Änderung |
 | **Messung** | Smoke Test grün, Profilgenerierung erfolgreich — kein Fork, kein Branch nötig |
 
 ### Q5 — Datentrennung (Sicherheit)

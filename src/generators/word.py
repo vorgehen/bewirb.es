@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 import networkx as nx
 from docx import Document
+from docx.document import Document as DocxDocument
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -17,10 +19,50 @@ DEFAULT_TEMPLATE = Path(__file__).parent.parent.parent / "templates" / "profil.d
 
 
 def _fmt_geburtstag(d: str | None) -> str:
+    """ISO-Datum (JJJJ-MM-TT) als TT.MM.JJJJ; jede andere Schreibweise bleibt unverändert."""
     if not d:
         return ""
-    year, month, day = d.split("-")
+    m = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", d.strip())
+    if not m:
+        return d.strip()
+    year, month, day = m.groups()
     return f"{day}.{month}.{year}"
+
+
+# Abkürzungen, nach denen ein Punkt keinen Satz beendet.
+_ABKUERZUNGEN = (
+    "z. B.", "z.B.", "d. h.", "d.h.", "u. a.", "u.a.", "o. ä.", "o.ä.", "i. d. R.", "i.d.R.",
+    "bzw.", "ca.", "inkl.", "ggf.", "etc.", "usw.", "vs.", "Dr.", "Prof.", "Nr.", "Dipl.",
+)  # fmt: skip
+_SATZENDE_RE = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ0-9„\"(])")
+
+
+def _kurzprofil_saetze(text: str | None) -> list[str]:
+    """Teilt das Kurzprofil in Sätze, ohne an Abkürzungen oder Ordnungszahlen zu trennen."""
+    if not text or not text.strip():
+        return []
+    geschuetzt = " ".join(text.split())
+    for abk in _ABKUERZUNGEN:
+        geschuetzt = geschuetzt.replace(abk, abk.replace(".", "\x00").replace(" ", "\x01"))
+    # Zahl mit Punkt vor Kleinschreibung ("am 3. des Monats") und Initialen ("A. Muster")
+    geschuetzt = re.sub(r"(?<=\d)\.(?= [a-zäöü])", "\x00", geschuetzt)
+    geschuetzt = re.sub(r"\b([A-ZÄÖÜ])\.(?= )", "\\1\x00", geschuetzt)
+    saetze = []
+    for teil in _SATZENDE_RE.split(geschuetzt):
+        satz = teil.replace("\x00", ".").replace("\x01", " ").strip()
+        if satz:
+            saetze.append(satz if satz[-1] in ".!?" else satz + ".")
+    return saetze
+
+
+def _geburt_zeile(geburtsdatum: str | None, geburtsort: str | None) -> tuple[str, str]:
+    """Beschriftung und Wert für Geburtsdatum und -ort, auch wenn nur eines gesetzt ist."""
+    datum = _fmt_geburtstag(geburtsdatum)
+    if datum and geburtsort:
+        return "Geburtsdatum", f"{datum} in {geburtsort}"
+    if geburtsort:
+        return "Geburtsort", geburtsort
+    return "Geburtsdatum", datum
 
 
 def _fmt_date(d: str) -> str:
@@ -97,7 +139,7 @@ def _clear_and_set(cell: Any, text: str) -> None:
 
 
 def _add_table_loop(
-    doc: Document,
+    doc: DocxDocument,
     headers: list[str],
     cell_templates: list[str],
 ) -> None:
@@ -120,7 +162,7 @@ def _add_table_loop(
     _clear_and_set(table.rows[3].cells[0], "{%tr endfor %}")
 
 
-def _add_spiegelstrich_numbering(doc: Document) -> int:
+def _add_spiegelstrich_numbering(doc: DocxDocument) -> int:
     """Fügt eine Numbering-Definition mit – als Bullet hinzu. Gibt numId zurück."""
     try:
         numbering_part = doc.part.numbering_part
@@ -334,7 +376,7 @@ def create_default_template(output: Path) -> None:
 
     # ─── 6. Werdegang (Festanstellungen) ───────────────────────────────────
     doc.add_paragraph("{%p if werdegang %}")
-    doc.add_page_break()
+    doc.add_page_break()  # type: ignore[no-untyped-call]
     doc.add_heading("Beruflicher Werdegang", level=2)
     wd_table = doc.add_table(rows=4, cols=3)
     wd_table.style = "Table Grid"
@@ -357,7 +399,7 @@ def create_default_template(output: Path) -> None:
     doc.add_paragraph("{%p endif %}")
 
     # ─── 7. Projekterfahrung ───────────────────────────────────────────────
-    doc.add_page_break()
+    doc.add_page_break()  # type: ignore[no-untyped-call]
     doc.add_heading("Projekterfahrung", level=2)
     proj_table = doc.add_table(rows=4, cols=2)
     proj_table.style = "Table Grid"
@@ -379,7 +421,7 @@ def create_default_template(output: Path) -> None:
         row.cells[1].width = Cm(11.0)
 
     # ─── 8. Ausbildung ─────────────────────────────────────────────────────
-    doc.add_page_break()
+    doc.add_page_break()  # type: ignore[no-untyped-call]
     doc.add_heading("Ausbildung", level=2)
     aus_table = doc.add_table(rows=4, cols=3)
     aus_table.style = "Table Grid"
@@ -414,7 +456,7 @@ def create_default_template(output: Path) -> None:
 
     # ─── 10. Sprachen ──────────────────────────────────────────────────────
     doc.add_paragraph("{%p if sprachen %}")
-    doc.add_page_break()
+    doc.add_page_break()  # type: ignore[no-untyped-call]
     doc.add_heading("Sprachen", level=2)
     spr_table = doc.add_table(rows=4, cols=2)
     spr_table.style = "Table Grid"
@@ -567,6 +609,9 @@ def _build_context(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) -> 
 
     projekte: list[dict[str, Any]] = []
     for p in profil.projekte:
+        # Relevanz aus dem PSM — steht eigenen Vorlagen zur Verfügung
+        # (z. B. `{% if p.relevant %}`); die Standard-Vorlage zeigt alle Projekte.
+        node = psm.nodes.get(f"Projekterfahrung:{p.name}", {})
         achievements = "\n".join(f"• {a}" for a in p.achievements)
         # Externer Sektor-Begriff (auftraggeber.extern) hat Vorrang vor
         # dem internen Namen (label), damit der Word-Output extern-tauglich ist
@@ -586,6 +631,9 @@ def _build_context(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) -> 
                 "rolle": p.rolle,
                 "description": p.description,
                 "achievements_str": Listing(achievements) if achievements else "",
+                "relevant": bool(node.get("relevant")),
+                "relevanz": int(node.get("relevanz", 0)),
+                "treffer": [*node.get("treffer_must", []), *node.get("treffer_nice", [])],
             }
         )
 
@@ -630,12 +678,7 @@ def _build_context(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) -> 
     pd = profil.person.persoenlicheDaten
     if pd is not None:
         for label, value in [
-            (
-                "Geburtsdatum",
-                f"{_fmt_geburtstag(pd.geburtsdatum)} in {pd.geburtsort}"
-                if pd.geburtsort
-                else _fmt_geburtstag(pd.geburtsdatum),
-            ),
+            _geburt_zeile(pd.geburtsdatum, pd.geburtsort),
             ("Staatsangehörigkeit", pd.staatsangehoerigkeit),
             ("Familienstand", pd.familienstand),
             ("Kinder", pd.kinder),
@@ -663,11 +706,7 @@ def _build_context(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) -> 
         "contact_github": (c.github or "").replace("https://", "").replace("http://", "")
         if c
         else "",
-        "kurzprofil_saetze": [
-            s.strip() if s.strip().endswith(".") else s.strip() + "."
-            for s in (profil.person.kurzprofil or "").split(". ")
-            if s.strip()
-        ],
+        "kurzprofil_saetze": _kurzprofil_saetze(profil.person.kurzprofil),
         "zielrolle": anf.rolle,
         "schluesselkompetenzen_kategorien": schluesselkompetenzen_kategorien,
         "wissensgebiete": wissensgebiete,
@@ -714,5 +753,6 @@ def generate_word_file(
     context["filename"] = output.name
     context["today_date"] = date.today().strftime("%d.%m.%Y")
     context["foto"] = _foto(doc, profil.person.foto)
-    doc.render(context)
+    # autoescape: ohne Escaping verschluckt docxtpl jedes `&` und alles in <…>.
+    doc.render(context, autoescape=True)
     doc.save(str(output))

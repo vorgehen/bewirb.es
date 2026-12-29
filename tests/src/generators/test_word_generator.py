@@ -234,3 +234,63 @@ def test_generate_word_generic_no_req(tmp_path: Path, template_path: Path) -> No
     generate_word_file(psm, profil, anf, out, template=template_path)
     assert out.exists()
     assert out.stat().st_size > 0
+
+
+def _docx_text(docx: Path) -> str:
+    from docx import Document
+
+    doc = Document(str(docx))
+    parts = [p.text for p in doc.paragraphs]
+    parts += [c.text for t in doc.tables for r in t.rows for c in r.cells]
+    return "\n".join(parts)
+
+
+def test_generate_word_erhaelt_sonderzeichen(tmp_path: Path, template_path: Path) -> None:
+    """`&`, `<` und `>` dürfen im Word-Profil nicht verloren gehen (XML-Escaping)."""
+    quelle = EXAMPLE_PROFILE.read_text(encoding="utf-8")
+    assert 'rolle: "Senior Java Architekt"' in quelle
+    profil_datei = tmp_path / "sonderzeichen.profile"
+    quelle = quelle.replace(
+        'rolle: "Senior Java Architekt"', 'rolle: "F&E-Leitung <Architektur>"', 1
+    ).replace("Latenz um 40% reduziert", "Latenz & Durchsatz verbessert", 1)
+    profil_datei.write_text(quelle, encoding="utf-8")
+    profil = load_profile(profil_datei)
+    anf = load_requirements(EXAMPLE_REQ)
+    out = tmp_path / "out.docx"
+    generate_word_file(
+        transform(build_graph(profil), anf), profil, anf, out, template=template_path
+    )
+    text = _docx_text(out)
+    assert "F&E-Leitung <Architektur>" in text
+    # Wissensgebiet-Titel der Demo-Daten tragen ein `&`
+    assert "Microservices & Cloud" in text
+    # Aufzählungen (docxtpl.Listing) bleiben erhalten und werden nicht doppelt escaped
+    assert "Latenz & Durchsatz verbessert" in text
+    assert "&amp;" not in text
+
+
+def test_kurzprofil_saetze_trennt_nicht_an_abkuerzungen() -> None:
+    from src.generators.word import _kurzprofil_saetze
+
+    text = "Architekt für Plattformen, z. B. Kubernetes bzw. OpenShift. Seit 2015 freiberuflich"
+    assert _kurzprofil_saetze(text) == [
+        "Architekt für Plattformen, z. B. Kubernetes bzw. OpenShift.",
+        "Seit 2015 freiberuflich.",
+    ]
+    assert _kurzprofil_saetze("") == []
+    assert _kurzprofil_saetze("Wirklich? Ja! Fertig.") == ["Wirklich?", "Ja!", "Fertig."]
+
+
+def test_fmt_geburtstag_vertraegt_andere_schreibweisen() -> None:
+    from src.generators.word import _fmt_geburtstag, _geburt_zeile
+
+    assert _fmt_geburtstag("1980-05-17") == "17.05.1980"
+    assert _fmt_geburtstag("17.05.1980") == "17.05.1980"
+    assert _fmt_geburtstag("1980") == "1980"
+    assert _fmt_geburtstag(None) == ""
+    assert _geburt_zeile("1980-05-17", "Musterstadt") == (
+        "Geburtsdatum",
+        "17.05.1980 in Musterstadt",
+    )
+    assert _geburt_zeile("", "Musterstadt") == ("Geburtsort", "Musterstadt")
+    assert _geburt_zeile("", "") == ("Geburtsdatum", "")

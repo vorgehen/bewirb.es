@@ -29,30 +29,30 @@
 
 ### Extraction Context
 **Verantwortung:** Initiale Erstellung eines `.profile` aus bestehenden Dokumenten (Word, PDF, alte Lebensläufe).  
-**Schlüssel-Service:** `ExtractionService` (`scripts/extract.py`)  
+**Schlüssel-Baustein:** `src/profile_importer.py` (`scripts/import_profile.py`)  
 **Downstream:** Profile Context (liefert PIM)
 
 ### Profile Context (Upstream)
 **Verantwortung:** Verwaltung und Pflege des PIM. Einzige Quelle der Wahrheit für Profildaten.  
-**Schlüssel-Repository:** `ProfileRepository`  
+**Schlüssel-Bausteine:** `src/data_loader.py` (lesen), `src/dsl_writer.py` (validiert schreiben), `src/profile_enricher.py`  
 **Invariante:** PIM ist immer TextX-valide gegen `profile.tx`
 
 ### Requirements Context
 **Verantwortung:** Extraktion strukturierter Anforderungen aus Freitext-Ausschreibungen.  
-**Schlüssel-Service:** `ExtractionService` (`src/input_processor.py`)  
+**Schlüssel-Baustein:** `src/extractor.py` (`scripts/extract.py`)  
 **Output:** TextX-valide `.req`-Datei (Instanz von `requirements.tx`)
 
 ### Matching Context
 **Verantwortung:** M2M-Transformation — PIM × Anforderungen → PSM.  
-**Schlüssel-Service:** `MatchingService` (`src/pim_to_psm.py`)  
-**Mechanismus:** Graph-Traversierung + optionale KI-Verfeinerung
+**Schlüssel-Bausteine:** `src/matching.py` (Regel für Treffer), `src/advisor.py` (Bewertung), `src/pim_to_psm.py` (PSM)  
+**Mechanismus:** Regeln über Taxonomie und Graph, deterministisch und ohne KI
 
 ### Generation Context
 **Verantwortung:** M2T-Transformation — PSM → Ausgabedateien.  
-**Schlüssel-Komponenten:** `WordGenerator`, `HtmlGenerator`, `MdGenerator`, `HighlightsGenerator`, `AnschreibenGenerator`  
+**Schlüssel-Bausteine:** `src/generators/word.py`, `src/generators/markdown.py` (HTML, Kurzprofil-Seite und Anschreiben sind geplant)  
 **Input:** Immer PSM (nie direkt PIM)
 
-### Sharing Context
+### Sharing Context (geplant)
 **Verantwortung:** Zeitlich begrenzte Profillinks für Ausschreiber.  
 **Schlüssel-Repository:** `ProfilinkRepository` (SQLite)  
 **Invariante:** Abgelaufene Links liefern 410 Gone, nie das Profil

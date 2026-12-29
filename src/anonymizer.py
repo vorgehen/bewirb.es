@@ -98,6 +98,8 @@ class Replacement(BaseModel):
 class AuditLog(BaseModel):
     replacements: list[Replacement] = []
     public_domain_skipped: list[str] = []
+    # Widersprüche in der Konfiguration (Begriff in replace UND public_domain)
+    warnungen: list[str] = []
 
     def add(self, original: str, ersetzung: str, kategorie: str, count: int = 1) -> None:
         for r in self.replacements:
@@ -110,6 +112,8 @@ class AuditLog(BaseModel):
 
     def format(self) -> str:
         lines = ["=== Anonymisierungs-Audit ==="]
+        for w in self.warnungen:
+            lines.append(f"WARNUNG: {w}")
         if not self.replacements and not self.public_domain_skipped:
             lines.append("(keine Ersetzungen)")
             return "\n".join(lines)
@@ -130,10 +134,24 @@ class AuditLog(BaseModel):
 # ─── Pipeline ──────────────────────────────────────────────────────────────
 
 
-def _is_in_public_domain(text: str, public_domain: list[str]) -> bool:
-    """Prüft ob ein potentiell zu ersetzendes Match Teil eines geschützten
-    Begriffs ist."""
-    return any(pd.lower() in text.lower() for pd in public_domain)
+def _is_public_domain_term(text: str, public_domain: list[str]) -> bool:
+    """True, wenn `text` selbst ein geschützter Begriff ist (ohne Groß/Klein)."""
+    return any(pd.lower() == text.strip().lower() for pd in public_domain)
+
+
+def _contains_public_domain(text: str, public_domain: list[str]) -> bool:
+    """True, wenn `text` einen geschützten Begriff als ganzes Wort enthält."""
+    return any(
+        re.search(r"(?<!\w)" + re.escape(pd) + r"(?!\w)", text, re.IGNORECASE)
+        for pd in public_domain
+    )
+
+
+# Nur bei diesen Kategorien darf ein Public-Domain-Begriff die Ersetzung
+# verhindern (eine öffentliche URL wie die einer Aufsichtsbehörde bleibt lesbar).
+# E-Mail, IBAN, IP und Telefon werden immer ersetzt — sonst bliebe z. B.
+# `dora@kunde.de` stehen, nur weil „DORA" geschützt ist.
+_SCHUETZBARE_KATEGORIEN = frozenset({"url"})
 
 
 def anonymize_text(text: str, config: AnonymizeConfig | None = None) -> tuple[str, AuditLog]:
@@ -145,8 +163,8 @@ def anonymize_text(text: str, config: AnonymizeConfig | None = None) -> tuple[st
     2. Konfig-Pattern (patterns)
     3. Standard-Pattern (email/iban/ip/url/telefon)
 
-    Public-Domain-Begriffe werden vor jeder Ersetzung geprüft und
-    geschützt.
+    Public-Domain-Begriffe schützen: einen gleichlautenden replace-Schlüssel
+    (mit Warnung im Audit-Log) und URLs, die den Begriff enthalten.
     """
     config = config or AnonymizeConfig()
     audit = AuditLog()
@@ -158,12 +176,19 @@ def anonymize_text(text: str, config: AnonymizeConfig | None = None) -> tuple[st
     audit.public_domain_skipped = sorted(public_domain_seen)
 
     # 1. Konfig-Wörterbuch (replace)
-    # Case-insensitive damit "BaFin", "BAFIN", "bafin" alle ersetzt werden.
-    # Komposita wie "BafinStammdatenAo" werden ebenfalls erfasst (kein \b),
+    # Case-insensitive damit "Musterbank", "MUSTERBANK", "musterbank" alle ersetzt werden.
+    # Komposita wie "MusterbankStammdatenDto" werden ebenfalls erfasst (kein \b),
     # weil Auftraggeber-Namen oft in Identifiern stecken (Code, XML, JSON).
     for key in sorted(config.replace.keys(), key=len, reverse=True):
         value = config.replace[key]
-        if _is_in_public_domain(key, config.public_domain):
+        # Nur ein Schlüssel, der selbst ein geschützter Begriff ist, wird
+        # übersprungen — und gemeldet. Enthält ein längerer Schlüssel einen
+        # geschützten Begriff ("DORA-Programm Musterbank"), gilt der Schlüssel.
+        if _is_public_domain_term(key, config.public_domain):
+            audit.warnungen.append(
+                f"{key!r} steht in replace und in public_domain — wird NICHT ersetzt. "
+                "Einen der beiden Einträge entfernen."
+            )
             continue
         pattern = re.escape(key)
         new_text, n = re.subn(pattern, value, text, flags=re.IGNORECASE)
@@ -187,7 +212,9 @@ def anonymize_text(text: str, config: AnonymizeConfig | None = None) -> tuple[st
 
         def _replace(match: re.Match[str], _r: str = replacement, _k: str = kategorie) -> str:
             original = match.group(0)
-            if _is_in_public_domain(original, config.public_domain):
+            if _k in _SCHUETZBARE_KATEGORIEN and _contains_public_domain(
+                original, config.public_domain
+            ):
                 return original
             audit.add(original, _r, _k)
             return _r

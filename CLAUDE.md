@@ -2,12 +2,12 @@
 
 ## Was ist dieses Projekt?
 Python-basierter MDA-Profil-Generator für Freiberufler-Bewerbungen.
-Input: Ausschreibungstext → Output: maßgeschneidertes Word+PDF+HTML-Profil.
+Input: Ausschreibungstext → Output: maßgeschneidertes Profil als Word oder Markdown (HTML/PDF geplant).
 Das Repo selbst ist ein Principal-Level-Architektur-Showcase (ARC42 + ADRs).
 
 ## Vier Kernprinzipien
 1. **DDD** — Ubiquitous Language (siehe `docs/ubiquitous_language.md`) ist bindend
-2. **MDD** — `grammar/profile.tx` + `grammar/requirements.tx` sind die Quelle der Wahrheit
+2. **MDD** — `grammar/profile.tx`, `grammar/requirements.tx` und `grammar/knowledge.tx` sind die Quelle der Wahrheit
 3. **TDD** — Jede neue Funktion hat Tests, bevor sie "fertig" ist
 4. **AISE** — KI-Beiträge werden in Commits mit `Co-Authored-By` markiert
 
@@ -18,25 +18,31 @@ Das Repo selbst ist ein Principal-Level-Architektur-Showcase (ARC42 + ADRs).
 - `Anforderungen` (nicht: Requirements, Specs)
 - `Auftraggeber` (nicht: Client, Kunde)
 - `MaßgeschneidertesProfil` (nicht: angepasster Lebenslauf)
+- `Wissensgebiet` (nicht: Skill, Technologiekompetenz)
 - `Profillink` (nicht: Share Link)
 
 ## Wichtige Strukturregeln
 - Persönliche `.profile`- und `.req`-Dateien gehören NICHT ins Repo (`.gitignore`)
 - `data/example/` enthält nur anonymisierte Demo-Daten
 - `src/models.py` und `src/graph_schema.py` sind AUTO-GENERATED von `codegen/codegen.py` — nicht manuell bearbeiten
-- Alle Claude-API-Aufrufe laufen über Prompt-Templates in `prompts/*.md`
+- Alle Claude-API-Aufrufe laufen über `src/llm.py` und Prompt-Templates in `prompts/*.md`
+- `.profile`- und `.req`-Dateien werden nur über `src/dsl_writer.py` geschrieben (escaped, validiert, atomar)
+- Ob eine Anforderung im Profil belegt ist, entscheidet nur `src/matching.py`
+- Das Repo ist öffentlich: reale Auftraggeber-Namen gehören weder in Code, Tests, Doku noch Commits
 
 ## Verzeichnisstruktur (Kurzübersicht)
 ```
-grammar/        # TextX-DSL-Grammatiken (profile.tx, requirements.tx)
+grammar/        # TextX-DSL-Grammatiken (profile.tx, requirements.tx, knowledge.tx)
+knowledge/      # Knowledge Layer (Taxonomie, Rollen, Meinungsregeln)
 codegen/        # Code-Generator aus Metamodell → src/models.py
-src/            # Core-Module (data_loader, matcher, pim_to_psm, generators/)
-scripts/        # CLI-Skripte (extract, update, create_link, build_docs, extract_competencies)
-web/            # FastAPI Web-App
+src/            # Core-Module (data_loader, dsl_writer, matching, advisor, pim_to_psm, llm, generators/)
+scripts/        # CLI-Skripte (import_profile, enrich_profile, anonymize_doc, extract, advise, generate)
+web/            # nur generierte Schemas; die Web-App ist geplant
 prompts/        # Claude-API-Prompt-Templates
+templates/      # Word-Vorlage
 docs/           # ARC42 + ADRs + Methodik
 data/example/   # Anonymisierte Demo-Daten
-tests/          # pytest (unit, integration, snapshot, eval)
+tests/          # pytest (unit, snapshot, end-to-end; integration und eval brauchen API-Key)
 ```
 
 ## Testausführung
@@ -47,7 +53,9 @@ pytest tests/ -m integration                      # benötigt ANTHROPIC_API_KEY
 
 ## Code-Qualität
 ```powershell
-ruff check src/ web/ scripts/ codegen/
-mypy src/ web/ codegen/
-bandit -r src/ web/
+ruff check .
+ruff format --check .
+mypy src/ web/ codegen/ scripts/ --ignore-missing-imports
+bandit -r src/ web/ scripts/ codegen/
+python codegen/codegen.py   # danach darf `git diff` nichts zeigen
 ```

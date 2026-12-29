@@ -1,5 +1,5 @@
 # AUTO-GENERATED -- nicht manuell bearbeiten.
-# Quelle: grammar/{profile.tx, knowledge.tx}  ->  codegen/codegen.py
+# Quelle: grammar/{profile.tx, requirements.tx, knowledge.tx}  ->  codegen/codegen.py
 
 NODE_TYPES: list[str] = [
     "Person",
@@ -17,6 +17,7 @@ NODE_TYPES: list[str] = [
     "Wissensgebiet",
     "Subkategorie",
     "Publikation",
+    "Anforderungen",
     "Technology",
     "SfiaLevel",
     "TechnologyRelation",
@@ -135,6 +136,17 @@ PUBLIKATION_ATTRS: list[str] = [
     "typ",
     "beschreibung",
     "url",
+]
+ANFORDERUNGEN_ATTRS: list[str] = [
+    "name",
+    "rolle",
+    "zielgruppe",
+    "branchen",
+    "must_have",
+    "nice_to_have",
+    "keywords",
+    "context",
+    "expires",
 ]
 TECHNOLOGY_ATTRS: list[str] = [
     "name",

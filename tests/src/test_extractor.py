@@ -44,9 +44,10 @@ def test_parse_json_handles_surrounding_text() -> None:
 
 def test_extract_requirements_returns_anforderungen() -> None:
     mock_message = MagicMock()
+    mock_message.stop_reason = "end_turn"
     mock_message.content = [TextBlock(type="text", text=SAMPLE_JSON)]
 
-    with patch("src.extractor.anthropic.Anthropic") as mock_client_cls:
+    with patch("src.llm.anthropic.Anthropic") as mock_client_cls:
         mock_client_cls.return_value.messages.create.return_value = mock_message
         anf = extract_requirements(SAMPLE_AUSSCHREIBUNG, name="Test_Job")
 
@@ -59,9 +60,10 @@ def test_extract_requirements_returns_anforderungen() -> None:
 
 def test_extract_requirements_uses_haiku_model() -> None:
     mock_message = MagicMock()
+    mock_message.stop_reason = "end_turn"
     mock_message.content = [TextBlock(type="text", text=SAMPLE_JSON)]
 
-    with patch("src.extractor.anthropic.Anthropic") as mock_client_cls:
+    with patch("src.llm.anthropic.Anthropic") as mock_client_cls:
         mock_instance = mock_client_cls.return_value
         mock_instance.messages.create.return_value = mock_message
         extract_requirements(SAMPLE_AUSSCHREIBUNG)
@@ -73,10 +75,11 @@ def test_extract_and_write_req_creates_file(tmp_path: Path) -> None:
     from src.extractor import extract_and_write_req
 
     mock_message = MagicMock()
+    mock_message.stop_reason = "end_turn"
     mock_message.content = [TextBlock(type="text", text=SAMPLE_JSON)]
     out = tmp_path / "test.req"
 
-    with patch("src.extractor.anthropic.Anthropic") as mock_client_cls:
+    with patch("src.llm.anthropic.Anthropic") as mock_client_cls:
         mock_client_cls.return_value.messages.create.return_value = mock_message
         extract_and_write_req(SAMPLE_AUSSCHREIBUNG, out, name="Test_Job")
 

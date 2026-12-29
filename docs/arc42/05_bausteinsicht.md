@@ -1,87 +1,127 @@
 # 5. Bausteinsicht
 
-## C4 Level 2 — Container
+Diese Sicht beschreibt den **Ist-Stand** des Repositorys. Geplante Bausteine stehen
+getrennt am Ende und sind als solche gekennzeichnet.
+
+## Ebene 1 — Container
 
 ```mermaid
-C4Container
-    title Container — Profile Generator
+flowchart LR
+    nutzer([Profil-Inhaber])
 
-    Person(nutzer, "Nutzer / Profil-Inhaber")
-    Person(ausschreiber, "Ausschreiber")
+    subgraph repo["Profile Generator"]
+        cli["CLI-Skripte<br>scripts/*.py"]
+        core["Core-Module<br>src/"]
+        codegen["Code-Generator<br>codegen/codegen.py"]
+        grammar[("Metamodelle<br>grammar/*.tx")]
+        knowledge[("Knowledge Layer<br>knowledge/*.knowledge")]
+        prompts[("Prompt-Templates<br>prompts/*.md")]
+    end
 
-    System_Boundary(profgen, "Profile Generator") {
-        Container(cli, "CLI", "Python", "generate_profile.py —<br>Einstiegspunkt für Profilgenerierung.")
-        Container(webapp, "Web App", "FastAPI + HTML/JS", "Profillinks mit Ablaufdatum,<br>Monaco-Editor für .profile/.req.")
-        Container(codegen, "Code-Generator", "Python / TextX", "Liest Grammatik (M2) →<br>generiert src/models.py, schemas.py.")
-        ContainerDb(files, "Profil-Dateien", "Filesystem", ".profile (PIM), .req (Anforderungen),<br>PSM (tailored.profile).")
-        ContainerDb(sqlite, "Link-Store", "SQLite", "Zeitlich begrenzte Profillinks<br>mit UUID und Ablaufdatum.")
-    }
+    dateien[("Lokale Dateien<br>.profile, .req, Angebotsordner")]
+    claude[["Claude API"]]
 
-    System_Ext(claude, "Claude API", "Anthropic")
-
-    Rel(nutzer, cli, "Startet Generierung", "PowerShell")
-    Rel(nutzer, webapp, "Bearbeitet DSL-Dateien", "Browser / Monaco")
-    Rel(ausschreiber, webapp, "Öffnet Profillink", "Browser / HTTPS")
-    Rel(cli, files, "Liest PIM + .req,<br>schreibt PSM + Output")
-    Rel(cli, claude, "Extraktion + Verfeinerung", "HTTPS")
-    Rel(webapp, sqlite, "CRUD Profillinks")
-    Rel(webapp, files, "Liest PSM für Download")
-    Rel(codegen, files, "Liest profile.tx →<br>schreibt models.py")
+    nutzer -->|PowerShell| cli
+    cli --> core
+    core -->|liest und schreibt| dateien
+    core -->|validiert gegen| grammar
+    core -->|liest| knowledge
+    core -->|liest| prompts
+    core -->|HTTPS| claude
+    codegen -->|liest| grammar
+    codegen -->|schreibt models.py| core
 ```
 
-## C4 Level 3 — Component (CLI-Pipeline)
+Es gibt keinen Server und keine Datenbank. Alles läuft lokal als Kommandozeilen-Werkzeug;
+einzige externe Abhängigkeit zur Laufzeit ist die Claude API, und nur für Extraktion,
+Import und Anreicherung.
+
+## Ebene 2 — Bausteine in `src/`
 
 ```mermaid
-C4Component
-    title Component — CLI-Pipeline (src/)
+flowchart TB
+    subgraph pflegen["Pflegen"]
+        importer[profile_importer]
+        enricher[profile_enricher]
+        anonymizer[anonymizer]
+    end
 
-    Container_Boundary(cli, "CLI / Core (src/)") {
-        Component(loader, "DataLoader", "data_loader.py", "TextX parse → NetworkX Graph.<br>Liest .profile und .req.")
-        Component(processor, "InputProcessor", "input_processor.py", "Freitext → .req-Datei<br>(KI-gestützt via AiRefiner).")
-        Component(pim2psm, "PimToPsm", "pim_to_psm.py", "M2M: PIM × Anforderungen → PSM.<br>Graph-Traversierung + KI-Scoring.")
-        Component(refiner, "AiRefiner", "ai_refiner.py", "Claude API Wrapper.<br>Prompt-Templates, Caching.")
-        Component(word_gen, "WordGenerator", "generators/word_generator.py", "PSM → .docx + .pdf")
-        Component(html_gen, "HtmlGenerator", "generators/html_generator.py", "PSM → HTML (Jinja2)")
-        Component(md_gen, "MdGenerator", "generators/md_generator.py", "PSM → Markdown")
-        Component(high_gen, "HighlightsGenerator", "generators/highlights_generator.py", "PSM+req → Kurzprofil")
-        Component(anschr_gen, "AnschreibenGenerator", "generators/anschreiben_generator.py", "PSM+req → Anschreiben (KI)")
-    }
+    subgraph bewerben["Bewerben"]
+        extractor[extractor]
+        advisor[advisor]
+        psm[pim_to_psm]
+        gen["generators<br>markdown, word"]
+    end
 
-    Container_Boundary(web, "Web App (web/)") {
-        Component(api, "ProfilinkAPI", "web/app.py", "FastAPI Routen:<br>Link anlegen, öffnen, Download.")
-        Component(editor, "Monaco-Editor", "web/editor/", "DSL-Editor im Browser.")
-    }
+    subgraph basis["Gemeinsame Basis"]
+        llm[llm]
+        dsl[dsl_writer]
+        loader[data_loader]
+        kloader[knowledge_loader]
+        matching[matching]
+        gb[graph_builder]
+        models["models<br>generiert"]
+        ziel[zielgruppe]
+    end
 
-    ContainerDb(files, "Profil-Dateien", "Filesystem")
-    ContainerDb(sqlite, "Link-Store", "SQLite")
-    System_Ext(claude, "Claude API")
-
-    Rel(pim2psm, loader, "Nutzt")
-    Rel(pim2psm, refiner, "KI-Scoring & Textverfeinerung")
-    Rel(processor, refiner, "Anforderungsextraktion")
-    Rel(loader, files, "Liest .profile / .req")
-    Rel(pim2psm, files, "Schreibt PSM")
-    Rel(word_gen, pim2psm, "Erhält PSM")
-    Rel(html_gen, pim2psm, "Erhält PSM")
-    Rel(md_gen, pim2psm, "Erhält PSM")
-    Rel(refiner, claude, "API-Aufrufe")
-    Rel(api, sqlite, "CRUD Links")
-    Rel(api, files, "Liest PSM für Download")
+    importer --> llm
+    enricher --> llm
+    extractor --> llm
+    importer --> dsl
+    enricher --> dsl
+    extractor --> dsl
+    loader --> dsl
+    kloader --> dsl
+    loader --> models
+    advisor --> matching
+    psm --> matching
+    matching --> kloader
+    gb --> loader
+    psm --> gb
+    gen --> psm
+    gen --> ziel
 ```
 
 ## Baustein-Beschreibungen
 
 | Baustein | Datei | Verantwortung |
 |---|---|---|
-| `DataLoader` | `src/data_loader.py` | TextX-Parser → NetworkX-Graph. Einziger Einstiegspunkt für Modelldaten. |
-| `InputProcessor` | `src/input_processor.py` | Freitext-Ausschreibung → valide `.req`-Datei via Claude API. |
-| `PimToPsm` | `src/pim_to_psm.py` | M2M-Transformation: Graph-Traversierung + optionales KI-Scoring → PSM. |
-| `AiRefiner` | `src/ai_refiner.py` | Zentraler Claude-API-Wrapper. Prompt-Caching, strukturierter Output, Langfuse-Observability. |
-| `WordGenerator` | `src/generators/word_generator.py` | PSM → `.docx` (python-docx) + `.pdf` (docx2pdf). |
-| `HtmlGenerator` | `src/generators/html_generator.py` | PSM → HTML via Jinja2-Template. |
-| `HighlightsGenerator` | `src/generators/highlights_generator.py` | Top-Matches aus PSM-Scoring → einseitiges Kurzprofil. |
-| `AnschreibenGenerator` | `src/generators/anschreiben_generator.py` | PSM + Anforderungen → Anschreiben via Claude API. |
-| `ProfilinkAPI` | `web/app.py` | FastAPI: Link anlegen, öffnen, Download, Ablauf-Prüfung. |
-| `codegen` | `codegen/codegen.py` | Liest `profile.tx` → generiert `src/models.py`, `src/graph_schema.py`, `web/schemas.py`. |
+| Modelle | `src/models.py` | Pydantic-Klassen aller Grammatik-Entitäten, **generiert** aus den drei Grammatiken. |
+| DSL-Schreiber | `src/dsl_writer.py` | Einziger Weg, `.profile`- und `.req`-Dateien zu schreiben: Werte escapen, gegen die Grammatik prüfen, erst dann atomar ersetzen. Hält die geladenen Metamodelle vor. |
+| Loader | `src/data_loader.py` | `.profile` und `.req` parsen und in Modelle überführen. Meldet doppelte Bezeichner und unmögliche Zeiträume. |
+| Knowledge-Loader | `src/knowledge_loader.py` | `knowledge/*.knowledge` laden: Technologie-Taxonomie mit Aliasen, Beziehungen, Rollenprofile, Meinungsregeln. |
+| Matching | `src/matching.py` | Die eine Regel, wann eine Anforderung im Profil belegt ist: Normalisierung über die Taxonomie, Wortgrenzen, Alternativen („A oder B“). Advisor und PSM nutzen sie gemeinsam. |
+| Advisor | `src/advisor.py` | Bewertet eine Ausschreibung gegen das Profil: Score, Lücken nach Art, Empfehlung. |
+| Graph | `src/graph_builder.py` | Profil → NetworkX-Graph (PIM). |
+| PIM → PSM | `src/pim_to_psm.py` | M2M-Transformation: markiert Wissensgebiete und Projekterfahrungen, die zu den Anforderungen passen, und bewertet deren Relevanz. |
+| Generatoren | `src/generators/markdown.py`, `word.py` | M2T: PSM → Markdown und Word (docxtpl-Vorlage `templates/profil.docx`). |
+| Zielgruppe | `src/zielgruppe.py` | Reihenfolge und Benennung der Schlüsselkompetenzen je Angebotsstil. |
+| Claude-Zugang | `src/llm.py` | Einziger Zugang zur Claude API: Modellwahl, Prompt-Templates, Prüfung der Antwort (abgeschnitten, abgelehnt, leer). |
+| Extraktion | `src/extractor.py` | Ausschreibungstext → `.req`. |
+| Import | `src/profile_importer.py` | Bestehende Word-Dokumente → `.profile`-Entwurf. |
+| Anreicherung | `src/profile_enricher.py` | Kurzprofil erzeugen, Projekt aus anonymisiertem Extrakt verbessern. |
+| Anonymisierung | `src/anonymizer.py` | Regelbasierte lokale Anonymisierung mit Audit-Log; Vorstufe jeder Übergabe von Kundendokumenten an die API. |
+| Code-Generator | `codegen/codegen.py` | Liest die Grammatiken und schreibt `src/models.py`, `src/graph_schema.py`, `web/schemas.py`. |
 
-> **Invariante:** `src/models.py` und `src/graph_schema.py` werden ausschließlich von `codegen.py` geschrieben — nie manuell bearbeitet.
+## CLI-Skripte
+
+| Skript | Aufgabe | Claude API |
+|---|---|---|
+| `scripts/import_profile.py` | Word-Dokumente als `.profile` importieren | ja |
+| `scripts/enrich_profile.py` | Kurzprofil oder Projekt anreichern | ja |
+| `scripts/anonymize_doc.py` | Dokumente lokal anonymisieren | nein |
+| `scripts/extract.py` | Ausschreibung → `.req` | ja |
+| `scripts/advise.py` | Ausschreibung bewerten, Portfolio durchsuchen | nein |
+| `scripts/generate.py` | Maßgeschneidertes Profil als Markdown oder Word | nein |
+| `scripts/create_template.py` | Word-Vorlage neu erzeugen | nein |
+
+> **Invariante:** `src/models.py` und `src/graph_schema.py` werden ausschließlich von
+> `codegen.py` geschrieben. Die CI bricht ab, wenn der eingecheckte Stand nicht zu den
+> Grammatiken passt.
+
+## Geplant, noch nicht im Repository
+
+- Web-App mit Profillinks (FastAPI, ADR-005). `web/schemas.py` wird dafür bereits generiert,
+  eine Anwendung gibt es noch nicht.
+- Weitere Ausgaben: HTML, PDF, Kurzprofil-Seite, Anschreiben.
+- KI-gestützte Textverfeinerung im PSM.

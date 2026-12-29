@@ -10,11 +10,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install ruff mypy bandit pydantic textx
+          cache: pip
+      - run: pip install -r requirements.txt
       - run: pip install -e . --no-deps -q
-      - run: ruff check src/ web/ codegen/ scripts/
-      - run: mypy src/ web/ codegen/ --ignore-missing-imports
-      - run: bandit -r src/ web/ -q
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy src/ web/ codegen/ scripts/ --ignore-missing-imports
+      - run: bandit -r src/ web/ scripts/ codegen/ -q
+      - name: Generierter Code entspricht den Grammatiken
+        run: |
+          python codegen/codegen.py
+          git diff --exit-code -- src/models.py src/graph_schema.py web/schemas.py
 
   test:
     runs-on: ubuntu-latest
@@ -23,14 +29,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
       - run: pip install -r requirements.txt
       - run: pip install -e . --no-deps -q
       - name: Run tests with coverage
         run: |
           pytest tests/ -m "not integration and not eval" \
-            --cov=src --cov-report=term-missing --cov-report=xml \
+            --cov=src --cov=scripts \
+            --cov-report=term-missing --cov-report=xml \
             -v --tb=short
       - uses: actions/upload-artifact@v4
         with:
           name: coverage-report
           path: coverage.xml
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install mkdocs mkdocs-material mkdocs-mermaid2-plugin
+      - run: mkdocs build --strict

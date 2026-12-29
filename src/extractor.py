@@ -5,23 +5,17 @@ import re
 from pathlib import Path
 from typing import Any
 
-import anthropic
-from anthropic.types import TextBlock
-from dotenv import load_dotenv
-
 from src.data_loader import Anforderungen
+from src.dsl_writer import dsl_id, dsl_string, dsl_string_list, write_validated
+from src.llm import MODEL_EXTRAKTION, complete, render_prompt
 
-# .env wird beim Import einmal geladen, damit ANTHROPIC_API_KEY ohne
-# manuelles Preloading verfügbar ist (idempotent).
-load_dotenv()
-
-PROMPT_FILE = Path(__file__).parent.parent / "prompts" / "extract_requirements.md"
-MODEL = "claude-haiku-4-5-20251001"
+PROMPT = "extract_requirements.md"
+MODEL = MODEL_EXTRAKTION
+MAX_TOKENS = 2048
 
 
 def _load_prompt(ausschreibung: str) -> str:
-    template = PROMPT_FILE.read_text(encoding="utf-8")
-    return template.replace("{{ausschreibung}}", ausschreibung)
+    return render_prompt(PROMPT, {"ausschreibung": ausschreibung})
 
 
 def _parse_json(text: str) -> dict[str, Any]:
@@ -34,19 +28,7 @@ def _parse_json(text: str) -> dict[str, Any]:
 
 def extract_requirements(ausschreibung: str, name: str = "Extraktion") -> Anforderungen:
     """Extrahiert Anforderungen aus einem Ausschreibungstext via Claude API."""
-    client = anthropic.Anthropic()
-    prompt = _load_prompt(ausschreibung)
-
-    message = client.messages.create(
-        model=MODEL,
-        max_tokens=1024,
-        messages=[{"role": "user", "content": prompt}],
-    )
-
-    block = message.content[0]
-    if not isinstance(block, TextBlock):
-        raise ValueError(f"Unerwarteter Block-Typ: {type(block)}")
-    raw = block.text
+    raw = complete(_load_prompt(ausschreibung), model=MODEL, max_tokens=MAX_TOKENS)
     data = _parse_json(raw)
 
     return Anforderungen(
@@ -63,25 +45,22 @@ def extract_requirements(ausschreibung: str, name: str = "Extraktion") -> Anford
 def extract_and_write_req(
     ausschreibung: str, output: Path, name: str = "Extraktion"
 ) -> Anforderungen:
-    """Extrahiert Anforderungen und schreibt eine .req-Datei."""
+    """Extrahiert Anforderungen und schreibt eine validierte .req-Datei.
+
+    `name` wird auf eine gültige DSL-ID gebracht (z. B. `2026-job.v2` → `_2026_job_v2`).
+    """
     anf = extract_requirements(ausschreibung, name=name)
 
-    lines = [f"requirements {anf.name} {{", f'    rolle: "{anf.rolle}"']
-    if anf.branchen:
-        items = ", ".join(f'"{b}"' for b in anf.branchen)
-        lines.append(f"    branchen: [{items}]")
-    if anf.must_have:
-        items = ", ".join(f'"{t}"' for t in anf.must_have)
-        lines.append(f"    must_have: [{items}]")
-    if anf.nice_to_have:
-        items = ", ".join(f'"{t}"' for t in anf.nice_to_have)
-        lines.append(f"    nice_to_have: [{items}]")
-    if anf.keywords:
-        items = ", ".join(f'"{k}"' for k in anf.keywords)
-        lines.append(f"    keywords: [{items}]")
+    anf = anf.model_copy(update={"name": dsl_id(anf.name, fallback="Extraktion")})
+    lines = [f"requirements {anf.name} {{", f"    rolle: {dsl_string(anf.rolle)}"]
+    for feld in ("branchen", "must_have", "nice_to_have", "keywords"):
+        werte: list[str] = getattr(anf, feld)
+        if werte:
+            lines.append(f"    {feld}: {dsl_string_list(werte)}")
     if anf.context:
-        lines.append(f'    context: "{anf.context}"')
+        lines.append(f"    context: {dsl_string(anf.context)}")
     lines.append("}")
 
-    output.write_text("\n".join(lines), encoding="utf-8")
+    # Erst parsen, dann schreiben: eine ungültige .req entsteht nicht.
+    write_validated(output, "\n".join(lines) + "\n", "requirements.tx")
     return anf

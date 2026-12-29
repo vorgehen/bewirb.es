@@ -39,8 +39,9 @@ def test_markdown_has_required_sections(markdown_output: str) -> None:
 def test_markdown_score_reflects_all_must_have(markdown_output: str) -> None:
     profil = load_profile(EXAMPLE_PROFILE)
     anf = load_requirements(EXAMPLE_REQ)
-    from src.matcher import match_profile_to_requirements
+    from src.advisor import evaluate_offer
+    from src.knowledge_loader import default_knowledge_base
 
-    result = match_profile_to_requirements(profil, anf)
+    result = evaluate_offer(profil, anf, default_knowledge_base())
     for tech in result.matched_must_have:
         assert tech in markdown_output

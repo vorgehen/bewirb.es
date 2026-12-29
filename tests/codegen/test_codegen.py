@@ -85,3 +85,22 @@ def test_web_schemas_response_classes(generated: dict[str, str]) -> None:
 
 def test_web_schemas_is_valid_python(generated: dict[str, str]) -> None:
     compile(generated["web_schemas"], "schemas.py", "exec")
+
+
+def test_optionale_ints_sind_nicht_pflicht(generated: dict[str, str]) -> None:
+    """`('sfia_range:' sfia_min=INT 'to' sfia_max=INT)?` darf kein Pflichtfeld erzeugen."""
+    assert "sfia_min: int | None = None" in generated["models"]
+    assert "sfia_max: int | None = None" in generated["models"]
+    assert "sfia_level: int\n" in generated["models"]
+
+
+def test_anforderungen_werden_generiert(generated: dict[str, str]) -> None:
+    assert "requirements.tx" in generated["models"]
+    assert "class Anforderungen(BaseModel):" in generated["models"]
+    assert "must_have: list[str] = []" in generated["models"]
+
+
+def test_data_loader_nutzt_generierte_anforderungen() -> None:
+    from src import data_loader, models
+
+    assert data_loader.Anforderungen is models.Anforderungen
