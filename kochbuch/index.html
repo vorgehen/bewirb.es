@@ -1,0 +1,1815 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="MDA-basierter Profil-Generator — Principal-Level Architektur-Showcase">
+      
+      
+        <meta name="author" content="Robert Risch">
+      
+      
+      
+        <link rel="prev" href="..">
+      
+      
+        <link rel="next" href="../methodology/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Kochbuch - Profile Generator — Architekturdokumentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="blue">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#kochbuch-bewirbes" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Profile Generator — Architekturdokumentation" class="md-header__button md-logo" aria-label="Profile Generator — Architekturdokumentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Profile Generator — Architekturdokumentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Kochbuch
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Übersicht
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Kochbuch
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../methodology/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Methodik
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ubiquitous_language/" class="md-tabs__link">
+          
+  
+  
+  Domäne
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../arc42/01_einfuehrung_und_ziele/" class="md-tabs__link">
+          
+  
+  
+  Architektur (ARC42)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../adr/ADR-001-python/" class="md-tabs__link">
+          
+  
+  
+  Entscheidungen (ADR)
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Profile Generator — Architekturdokumentation" class="md-nav__button md-logo" aria-label="Profile Generator — Architekturdokumentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Profile Generator — Architekturdokumentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Übersicht
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kochbuch
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kochbuch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0-konventionen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. Konventionen
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-szenario-setup-einmalig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Szenario „Setup" (einmalig)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Szenario „Setup&#34; (einmalig)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-venv-und-abhangigkeiten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 venv und Abhängigkeiten
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-api-key-konfigurieren" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 API-Key konfigurieren
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-codegen-ausfuhren" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 Codegen ausführen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#14-word-vorlage-erzeugen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.4 Word-Vorlage erzeugen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#15-smoke-test-mit-demo-daten" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.5 Smoke-Test mit Demo-Daten
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#16-test-suite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.6 Test-Suite
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-szenario-pflegen-kontinuierlich" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Szenario „Pflegen" (kontinuierlich)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Szenario „Pflegen&#34; (kontinuierlich)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-cv-dokumente-importieren-einmaliger-bootstrap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 CV-Dokumente importieren (einmaliger Bootstrap)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-kurzprofil-neu-generieren-zielgruppen-spezifisch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Kurzprofil neu generieren (Zielgruppen-spezifisch)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-technologie-keywords-vorschlagen-lassen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Technologie-Keywords vorschlagen lassen
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-projektbeschreibung-aus-arbeitsartefakten-anreichern-nda-sicher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 Projektbeschreibung aus Arbeitsartefakten anreichern (NDA-sicher)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#25-anonymisierung-als-eigenstandiges-werkzeug" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.5 Anonymisierung als eigenständiges Werkzeug
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-szenario-bewerben-pro-angebot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Szenario „Bewerben pro Angebot"
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Szenario „Bewerben pro Angebot&#34;">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-optional-vorab-portfolio-scan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Optional vorab: Portfolio-Scan
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-ausschreibungstext-speichern" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Ausschreibungstext speichern
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-anforderungen-extrahieren" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Anforderungen extrahieren
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-bewerbung-beurteilen-advisory-einzel-modus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Bewerbung beurteilen (Advisory, Einzel-Modus)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#35-mageschneidertes-word-profil-generieren" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.5 Maßgeschneidertes Word-Profil generieren
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anhang-a-skript-referenz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anhang A — Skript-Referenz
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#anhang-b-test-qualitats-befehle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Anhang B — Test- &amp; Qualitäts-Befehle
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../methodology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Methodik
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domäne
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Domäne
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ubiquitous_language/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ubiquitous Language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../context_map/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Context Map
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architektur (ARC42)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architektur (ARC42)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arc42/01_einfuehrung_und_ziele/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Einführung & Ziele
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arc42/02_randbedingungen/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Randbedingungen
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arc42/03_kontextabgrenzung/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kontextabgrenzung
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arc42/04_loesungsstrategie/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lösungsstrategie
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arc42/05_bausteinsicht/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bausteinsicht
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arc42/06_laufzeitsicht/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Laufzeitsicht
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arc42/07_verteilungssicht/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Verteilungssicht
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arc42/08_qualitaetsszenarien/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qualitätsszenarien
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entscheidungen (ADR)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Entscheidungen (ADR)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-001-python/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-001 Python
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-002-mda-ansatz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-002 MDA-Ansatz
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-003-zwei-dsls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-003 Zwei DSLs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-004-hybrid-ki/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-004 Hybrid-KI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-005-fastapi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-005 FastAPI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-006-aise-ansatz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-006 AISE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-007-ddd-ansatz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-007 DDD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-008-meta-programm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-008 Meta-Programm
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-009-autorenschaft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-009 Autorenschaft
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-012-knowledge-as-dsl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-012 Knowledge Layer als DSL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-014-ein-matching-baustein/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-014 Ein Matching-Baustein
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="kochbuch-bewirbes">Kochbuch — bewirb.es</h1>
+<p>Operativer Spickzettel: <strong>„Ich will X erreichen — welche Befehle tippe ich?"</strong></p>
+<p>Drei Szenarien (Setup · Pflegen · Bewerben) plus Skript- und Test-Anhang.
+Alle Befehle in PowerShell-Syntax (Backtick <code>`</code> für Zeilenumbruch).</p>
+<hr />
+<h2 id="0-konventionen">0. Konventionen</h2>
+<table>
+<thead>
+<tr>
+<th>Aspekt</th>
+<th>Wert</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shell</td>
+<td><strong>PowerShell</strong> (Windows; Bash via WSL möglich, dann <code>\</code> statt <code>`</code>)</td>
+</tr>
+<tr>
+<td>Virtuelle Umgebung</td>
+<td><code>.\.venv\Scripts\Activate.ps1</code></td>
+</tr>
+<tr>
+<td>API-Key</td>
+<td><code>ANTHROPIC_API_KEY</code> in <code>.env</code> (siehe <code>.env.example</code>)</td>
+</tr>
+<tr>
+<td>Pfade</td>
+<td><code>data/&lt;name&gt;/&lt;name&gt;.profile</code> (gitignored); Beispiele in <code>data/example/</code></td>
+</tr>
+<tr>
+<td>Dry-Run</td>
+<td><code>enrich_profile.py</code> ohne <code>--apply</code> zeigt nur Vorschau, schreibt nicht</td>
+</tr>
+</tbody>
+</table>
+<p>Vor jedem Befehl: venv aktivieren.</p>
+<pre><code class="language-powershell">.\.venv\Scripts\Activate.ps1
+</code></pre>
+<hr />
+<h2 id="1-szenario-setup-einmalig">1. Szenario „Setup" (einmalig)</h2>
+<p>Erstinstallation bis zur ersten lauffähigen Pipeline.</p>
+<h3 id="11-venv-und-abhangigkeiten">1.1 venv und Abhängigkeiten</h3>
+<pre><code class="language-powershell">python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pip install -e .
+</code></pre>
+<h3 id="12-api-key-konfigurieren">1.2 API-Key konfigurieren</h3>
+<pre><code class="language-powershell">Copy-Item .env.example .env
+# .env editieren: ANTHROPIC_API_KEY=sk-ant-...
+</code></pre>
+<h3 id="13-codegen-ausfuhren">1.3 Codegen ausführen</h3>
+<p>Erzeugt <code>src/models.py</code>, <code>src/graph_schema.py</code>, <code>web/schemas.py</code> aus den
+TextX-Grammatiken <code>grammar/profile.tx</code> und <code>grammar/requirements.tx</code>.</p>
+<pre><code class="language-powershell">python codegen/codegen.py
+</code></pre>
+<blockquote>
+<p>Bei jeder Grammatik-Änderung erneut laufen lassen.</p>
+</blockquote>
+<h3 id="14-word-vorlage-erzeugen">1.4 Word-Vorlage erzeugen</h3>
+<pre><code class="language-powershell">python scripts/create_template.py
+</code></pre>
+<p>Erstellt <code>templates/profil.docx</code> (Standard-Pfad für <code>generate.py --format word</code>).</p>
+<h3 id="15-smoke-test-mit-demo-daten">1.5 Smoke-Test mit Demo-Daten</h3>
+<p>Ohne API-Key — nutzt das anonymisierte Beispielprofil.</p>
+<pre><code class="language-powershell">python scripts/generate.py data/example/example.profile data/example/example_job.req `
+    --format word -o profil_test.docx
+</code></pre>
+<h3 id="16-test-suite">1.6 Test-Suite</h3>
+<pre><code class="language-powershell">pytest tests/ -m &quot;not integration and not eval&quot;
+</code></pre>
+<p>Integration-Tests (langsam, benötigen <code>ANTHROPIC_API_KEY</code>):</p>
+<pre><code class="language-powershell">pytest tests/ -m integration
+</code></pre>
+<hr />
+<h2 id="2-szenario-pflegen-kontinuierlich">2. Szenario „Pflegen" (kontinuierlich)</h2>
+<p>Datenbasis ausbauen und anreichern — die Schritte sind unabhängig.</p>
+<h3 id="21-cv-dokumente-importieren-einmaliger-bootstrap">2.1 CV-Dokumente importieren (einmaliger Bootstrap)</h3>
+<p>Liest <code>.docx</code>-Dateien rekursiv, ruft Claude API, schreibt eine <code>.profile</code>.</p>
+<pre><code class="language-powershell">python scripts/import_profile.py arbeitsdokumente/profil/ -o data/&lt;name&gt;/&lt;name&gt;.profile
+</code></pre>
+<p>Auch Einzeldateien oder Liste möglich:</p>
+<pre><code class="language-powershell">python scripts/import_profile.py cv_2024.docx cv_2025.docx -o draft.profile
+</code></pre>
+<h3 id="22-kurzprofil-neu-generieren-zielgruppen-spezifisch">2.2 Kurzprofil neu generieren (Zielgruppen-spezifisch)</h3>
+<pre><code class="language-powershell"># Dry-Run (zeigt nur Vorschlag)
+python scripts/enrich_profile.py data/&lt;name&gt;/&lt;name&gt;.profile --mode kurzprofil --zielgruppe Consultant
+
+# Tatsächlich in die .profile-Datei schreiben
+python scripts/enrich_profile.py data/&lt;name&gt;/&lt;name&gt;.profile --mode kurzprofil --zielgruppe Consultant --apply
+</code></pre>
+<p>Verfügbare Zielgruppen:
+<code>Behoerde</code> · <code>Consultant</code> · <code>StartUp</code> · <code>Wissenschaftlich</code> · <code>Standard</code> · <code>AIGovernance</code>.</p>
+<h3 id="23-technologie-keywords-vorschlagen-lassen">2.3 Technologie-Keywords vorschlagen lassen</h3>
+<p>Claude analysiert alle <code>technology</code>-Blöcke und schlägt aktuelle, marktrelevante
+Keywords pro Eintrag vor.</p>
+<pre><code class="language-powershell">python scripts/enrich_profile.py data/&lt;name&gt;/&lt;name&gt;.profile --mode keywords           # Dry-Run
+python scripts/enrich_profile.py data/&lt;name&gt;/&lt;name&gt;.profile --mode keywords --apply
+</code></pre>
+<h3 id="24-projektbeschreibung-aus-arbeitsartefakten-anreichern-nda-sicher">2.4 Projektbeschreibung aus Arbeitsartefakten anreichern (NDA-sicher)</h3>
+<p>Zwei Schritte: erst <strong>anonymisieren</strong>, dann <strong>anreichern</strong>. Der <code>--preprocess</code>-Modus
+ist Pflicht — er verhindert, dass Kundendokumente direkt an die API gehen.</p>
+<pre><code class="language-powershell"># Schritt 1: Lokale Anonymisierung eines Kunden-Verzeichnisses
+python scripts/anonymize_doc.py arbeitsdokumente/&lt;kunde-x&gt;/ `
+    -o arbeitsdokumente/_extrakte/&lt;kunde-x&gt;.txt
+
+# Schritt 2 (Dry-Run): Anreicherung mit anonymisiertem Extrakt
+python scripts/enrich_profile.py data/&lt;name&gt;/&lt;name&gt;.profile `
+    --mode projekt --projekt-id &lt;ProjektID&gt; `
+    --preprocess arbeitsdokumente/_extrakte/&lt;kunde-x&gt;.txt
+
+# Schritt 2 (Schreiben)
+python scripts/enrich_profile.py data/&lt;name&gt;/&lt;name&gt;.profile `
+    --mode projekt --projekt-id &lt;ProjektID&gt; `
+    --preprocess arbeitsdokumente/_extrakte/&lt;kunde-x&gt;.txt --apply
+</code></pre>
+<blockquote>
+<p><code>&lt;ProjektID&gt;</code> ist der <code>name</code> des <code>projekt</code>-Blocks in der <code>.profile</code> —
+der Befehl listet bei Fehler alle verfügbaren IDs auf.</p>
+</blockquote>
+<h3 id="25-anonymisierung-als-eigenstandiges-werkzeug">2.5 Anonymisierung als eigenständiges Werkzeug</h3>
+<pre><code class="language-powershell"># stdout
+python scripts/anonymize_doc.py arbeitsdokumente/&lt;kunde-x&gt;/dokument.docx
+
+# In Datei
+python scripts/anonymize_doc.py arbeitsdokumente/&lt;kunde-x&gt;/ -o extrakt.txt
+
+# Nur Audit-Log (was würde ersetzt — ohne Text-Output)
+python scripts/anonymize_doc.py arbeitsdokumente/&lt;kunde-x&gt;/ --audit-only
+
+# Eigene Konfig statt `anonymize_config.yaml` im Root
+python scripts/anonymize_doc.py input.docx --config my_config.yaml
+</code></pre>
+<p>Konfig-Schema: <code>replace:</code> (Wörterbuch), <code>public_domain:</code> (nicht ersetzen),
+<code>patterns:</code> (eigene Regex). Vorlage: <code>anonymize_config.yaml</code> im Repo-Root.</p>
+<hr />
+<h2 id="3-szenario-bewerben-pro-angebot">3. Szenario „Bewerben pro Angebot"</h2>
+<p>End-to-End: Ausschreibungs-Text → maßgeschneidertes Word-Profil.</p>
+<h3 id="31-optional-vorab-portfolio-scan">3.1 Optional vorab: Portfolio-Scan</h3>
+<p>Welche der vorhandenen Angebote lohnt sich überhaupt?</p>
+<pre><code class="language-powershell">python scripts/advise.py data/&lt;name&gt;/&lt;name&gt;.profile --scan angebote/
+</code></pre>
+<p>Ausgabe: Ranking aller <code>.req</code>-Dateien nach Match-Score plus wiederkehrende Lücken.
+Der Scan durchsucht auch die Unterordner.</p>
+<h3 id="32-ausschreibungstext-speichern">3.2 Ausschreibungstext speichern</h3>
+<p>Jedes Angebot bekommt einen eigenen Ordner <code>angebote/&lt;angebot&gt;/</code>. Dort liegen
+alle Unterlagen dazu: Ausschreibung, <code>.req</code>, Profil, Anschreiben, Review-PDFs.</p>
+<pre><code>angebote/
+  &lt;angebot&gt;/
+    &lt;angebot&gt;.txt              # Ausschreibung (auch .html oder .eml möglich)
+    &lt;angebot&gt;.req              # extrahierte Anforderungen
+    &lt;angebot&gt;_profil.docx      # maßgeschneidertes Profil
+    &lt;angebot&gt;_anschreiben.md   # Anschreiben
+</code></pre>
+<p>Text der Stellenanzeige (Stepstone, LinkedIn, ...) als <code>angebote/&lt;angebot&gt;/&lt;angebot&gt;.txt</code>
+ablegen. HTML-Seiten und E-Mails (<code>.eml</code>) gehen direkt, ohne Umwandlung.</p>
+<h3 id="33-anforderungen-extrahieren">3.3 Anforderungen extrahieren</h3>
+<pre><code class="language-powershell">python scripts/extract.py angebote/&lt;angebot&gt;/&lt;angebot&gt;.txt
+</code></pre>
+<p>Schreibt <code>angebote/&lt;angebot&gt;/&lt;angebot&gt;.req</code> neben die Ausschreibung. Claude extrahiert
+<code>rolle</code>, <code>must_have</code>, <code>nice_to_have</code>, <code>keywords</code>, <code>context</code>. Der Name der
+Anforderung ist der Dateiname; mit <code>-n &lt;job_id&gt;</code> lässt er sich überschreiben.</p>
+<h3 id="34-bewerbung-beurteilen-advisory-einzel-modus">3.4 Bewerbung beurteilen (Advisory, Einzel-Modus)</h3>
+<pre><code class="language-powershell">python scripts/advise.py data/&lt;name&gt;/&lt;name&gt;.profile angebote/&lt;angebot&gt;/&lt;angebot&gt;.req
+</code></pre>
+<p>Ausgabe: Score-Aufschlüsselung, getroffene <code>must_have</code>, unterkommunizierte
+Stärken, Lücken nach Schließbarkeit (Artikulation / Zertifizierung /
+Erfahrung / strukturell), Pluspunkte, Warnungen.</p>
+<p>JSON für Weiterverarbeitung:</p>
+<pre><code class="language-powershell">python scripts/advise.py data/&lt;name&gt;/&lt;name&gt;.profile angebote/&lt;angebot&gt;/&lt;angebot&gt;.req --json
+</code></pre>
+<h3 id="35-mageschneidertes-word-profil-generieren">3.5 Maßgeschneidertes Word-Profil generieren</h3>
+<pre><code class="language-powershell">python scripts/generate.py data/&lt;name&gt;/&lt;name&gt;.profile angebote/&lt;angebot&gt;/&lt;angebot&gt;.req `
+    --format word -o angebote/&lt;angebot&gt;/&lt;angebot&gt;_profil.docx
+</code></pre>
+<p>Markdown statt Word (Vorschau):</p>
+<pre><code class="language-powershell">python scripts/generate.py data/&lt;name&gt;/&lt;name&gt;.profile angebote/&lt;angebot&gt;/&lt;angebot&gt;.req --format markdown
+</code></pre>
+<p>Generic ohne <code>.req</code> (Standardprofil):</p>
+<pre><code class="language-powershell">python scripts/generate.py data/&lt;name&gt;/&lt;name&gt;.profile --format word -o data/&lt;name&gt;/profil_standard.docx
+</code></pre>
+<hr />
+<h2 id="anhang-a-skript-referenz">Anhang A — Skript-Referenz</h2>
+<table>
+<thead>
+<tr>
+<th>Skript</th>
+<th>Zweck</th>
+<th>API-Key nötig?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scripts/extract.py</code></td>
+<td>Ausschreibungstext → <code>.req</code></td>
+<td>ja</td>
+</tr>
+<tr>
+<td><code>scripts/import_profile.py</code></td>
+<td>CV-Dokumente → <code>.profile</code></td>
+<td>ja</td>
+</tr>
+<tr>
+<td><code>scripts/enrich_profile.py</code></td>
+<td>Kurzprofil / Keywords / Projekt anreichern</td>
+<td>ja</td>
+</tr>
+<tr>
+<td><code>scripts/anonymize_doc.py</code></td>
+<td>Lokal-Anonymisierung Level 1 (regelbasiert)</td>
+<td>nein</td>
+</tr>
+<tr>
+<td><code>scripts/advise.py</code></td>
+<td>Bewerbungs-Empfehlung + Portfolio-Scan</td>
+<td>nein</td>
+</tr>
+<tr>
+<td><code>scripts/generate.py</code></td>
+<td><code>.profile</code> + <code>.req</code> → Markdown / Word</td>
+<td>nein</td>
+</tr>
+<tr>
+<td><code>scripts/create_template.py</code></td>
+<td>Word-Vorlage erzeugen</td>
+<td>nein</td>
+</tr>
+<tr>
+<td><code>scripts/build_plan_docx.py</code></td>
+<td>Plan-Markdown → Word (pandoc)</td>
+<td>nein</td>
+</tr>
+<tr>
+<td><code>codegen/codegen.py</code></td>
+<td>Grammatik → Pydantic-Modelle</td>
+<td>nein</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="anhang-b-test-qualitats-befehle">Anhang B — Test- &amp; Qualitäts-Befehle</h2>
+<pre><code class="language-powershell">pytest tests/ -m &quot;not integration and not eval&quot;   # schnell, kein Key
+pytest tests/ -m integration                       # benötigt Key
+ruff check src/ web/ scripts/ codegen/
+mypy src/ web/ codegen/
+bandit -r src/ web/
+</code></pre>
+<p>Beim Commit laufen <code>ruff</code>, <code>ruff-format</code>, <code>mypy</code>, <code>bandit</code> als pre-commit-Hooks.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.expand", "navigation.top", "toc.integrate", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
