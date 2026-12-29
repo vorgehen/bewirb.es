@@ -135,6 +135,7 @@ Architecture Decision Records: [docs/adr/](docs/adr/)
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+pip install -e .
 copy .env.example .env   # ANTHROPIC_API_KEY eintragen
 
 # Codegen (nach jeder Grammatik-Änderung)
