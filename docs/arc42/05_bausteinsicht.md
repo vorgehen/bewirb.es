@@ -50,6 +50,7 @@ flowchart TB
         extractor[extractor]
         advisor[advisor]
         psm[pim_to_psm]
+        wahl["projektauswahl<br>auswahl_dialog"]
         gen["generators<br>markdown, word"]
     end
 
@@ -78,7 +79,9 @@ flowchart TB
     matching --> kloader
     gb --> loader
     psm --> gb
-    gen --> psm
+    wahl --> psm
+    wahl --> dsl
+    gen --> wahl
     gen --> ziel
 ```
 
@@ -86,14 +89,16 @@ flowchart TB
 
 | Baustein | Datei | Verantwortung |
 |---|---|---|
-| Modelle | `src/models.py` | Pydantic-Klassen aller Grammatik-Entitäten, **generiert** aus den drei Grammatiken. |
-| DSL-Schreiber | `src/dsl_writer.py` | Einziger Weg, `.profile`- und `.req`-Dateien zu schreiben: Werte escapen, gegen die Grammatik prüfen, erst dann atomar ersetzen. Hält die geladenen Metamodelle vor. |
+| Modelle | `src/models.py` | Pydantic-Klassen aller Grammatik-Entitäten, **generiert** aus den vier Grammatiken. |
+| DSL-Schreiber | `src/dsl_writer.py` | Einziger Weg, `.profile`-, `.req`- und `.auswahl`-Dateien zu schreiben: Werte escapen, gegen die Grammatik prüfen, erst dann atomar ersetzen. Hält die geladenen Metamodelle vor. |
 | Loader | `src/data_loader.py` | `.profile` und `.req` parsen und in Modelle überführen. Meldet doppelte Bezeichner und unmögliche Zeiträume. |
 | Knowledge-Loader | `src/knowledge_loader.py` | `knowledge/*.knowledge` laden: Technologie-Taxonomie mit Aliasen, Beziehungen, Rollenprofile, Meinungsregeln. |
 | Matching | `src/matching.py` | Die eine Regel, wann eine Anforderung im Profil belegt ist: Normalisierung über die Taxonomie, Wortgrenzen, Alternativen („A oder B“). Advisor und PSM nutzen sie gemeinsam. |
 | Advisor | `src/advisor.py` | Bewertet eine Ausschreibung gegen das Profil: Score, Lücken nach Art, Empfehlung. |
 | Graph | `src/graph_builder.py` | Profil → NetworkX-Graph (PIM). |
 | PIM → PSM | `src/pim_to_psm.py` | M2M-Transformation: markiert Wissensgebiete und Projekterfahrungen, die zu den Anforderungen passen, und bewertet deren Relevanz. |
+| Projektauswahl | `src/projektauswahl.py` | Schlägt je Projekterfahrung ausführlich, gekürzt oder weggelassen vor, lädt und speichert die Auswahl zur Ausschreibung (`.auswahl`) und liefert den Generatoren die zu zeigenden Projekte. |
+| Auswahl-Dialog | `src/auswahl_dialog.py` | Zeigt den Vorschlag im Terminal und nimmt Änderungen entgegen. |
 | Generatoren | `src/generators/markdown.py`, `word.py` | M2T: PSM → Markdown und Word (docxtpl-Vorlage `templates/profil.docx`). |
 | Zielgruppe | `src/zielgruppe.py` | Reihenfolge und Benennung der Schlüsselkompetenzen je Angebotsstil. |
 | Claude-Zugang | `src/llm.py` | Einziger Zugang zur Claude API: Modellwahl, Prompt-Templates, Prüfung der Antwort (abgeschnitten, abgelehnt, leer). |

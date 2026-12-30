@@ -39,7 +39,7 @@ Extraktion zu prüfen.
 - Ein Score, egal über welches Skript. Ein Test stellt sicher, dass PSM und Advisor übereinstimmen.
 - Scores bestehender Ausschreibungen können sich ändern: falsche Treffer entfallen,
   Alternativen zählen jetzt.
-- Die Word-Vorlage zeigt weiterhin alle Projekterfahrungen. Die Relevanz steht im
+- Die Word-Vorlage zeigt weiterhin alle Projekterfahrungen (überholt durch ADR-015). Die Relevanz steht im
   Template-Kontext bereit (`p.relevant`, `p.relevanz`, `p.treffer`); ob und wie die Vorlage
   danach filtert oder sortiert, ist eine Gestaltungsfrage des Profil-Inhabers.
 - Die Qualität des Matchings hängt an der Pflege der Taxonomie. Begriffe außerhalb der

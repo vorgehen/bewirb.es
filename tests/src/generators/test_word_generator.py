@@ -269,16 +269,16 @@ def test_generate_word_erhaelt_sonderzeichen(tmp_path: Path, template_path: Path
     assert "&amp;" not in text
 
 
-def test_kurzprofil_saetze_trennt_nicht_an_abkuerzungen() -> None:
-    from src.generators.word import _kurzprofil_saetze
+def test_teile_in_saetze_trennt_nicht_an_abkuerzungen() -> None:
+    from src.saetze import teile_in_saetze
 
     text = "Architekt für Plattformen, z. B. Kubernetes bzw. OpenShift. Seit 2015 freiberuflich"
-    assert _kurzprofil_saetze(text) == [
+    assert teile_in_saetze(text) == [
         "Architekt für Plattformen, z. B. Kubernetes bzw. OpenShift.",
         "Seit 2015 freiberuflich.",
     ]
-    assert _kurzprofil_saetze("") == []
-    assert _kurzprofil_saetze("Wirklich? Ja! Fertig.") == ["Wirklich?", "Ja!", "Fertig."]
+    assert teile_in_saetze("") == []
+    assert teile_in_saetze("Wirklich? Ja! Fertig.") == ["Wirklich?", "Ja!", "Fertig."]
 
 
 def test_fmt_geburtstag_vertraegt_andere_schreibweisen() -> None:

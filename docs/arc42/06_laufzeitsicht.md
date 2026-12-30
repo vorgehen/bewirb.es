@@ -24,8 +24,13 @@ sequenceDiagram
 
     Nutzer->>GEN: mein.profile + angebot.req
     GEN->>GEN: Graph bauen, PIM → PSM, Relevanz je Projekt
+    GEN-->>Nutzer: Vorschlag zur Projektauswahl (mit --dialog)
+    Nutzer->>GEN: übernehmen oder ändern
+    GEN->>DSL: angebot.auswahl speichern
     GEN-->>Nutzer: Profil als Markdown oder Word
 ```
+
+Ohne `--dialog` gilt die gespeicherte Auswahl, sonst der Vorschlag (ADR-015).
 
 Bewertung und Generierung laufen ohne API. Beide nutzen dieselben Matching-Regeln
 (`src/matching.py`), deshalb zeigt `generate.py` denselben Score wie `advise.py`.

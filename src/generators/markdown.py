@@ -3,6 +3,7 @@ from __future__ import annotations
 import networkx as nx
 
 from src.data_loader import Anforderungen, Profil
+from src.projektauswahl import projekte_im_profil
 
 
 def generate_markdown(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) -> str:
@@ -44,8 +45,7 @@ def generate_markdown(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) 
     lines.append("")
 
     lines.append("## Projekterfahrung")
-    for projekt in profil.projekte:
-        node = psm.nodes.get(f"Projekterfahrung:{projekt.name}", {})
+    for projekt, node in projekte_im_profil(psm, profil):
         treffer = [*node.get("treffer_must", []), *node.get("treffer_nice", [])]
         marker = " ✓" if treffer else ""
         lines.append(f"\n### {projekt.title}{marker}")

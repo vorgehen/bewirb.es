@@ -3,9 +3,11 @@ data/*.profile
 data/*.req
 data/**/*.profile
 data/**/*.req
+*.auswahl
 !data/example/
 !data/example/*.profile
 !data/example/*.req
+!data/example/*.auswahl
 
 # Besprechungs-Protokolle (lokal, nicht öffentlich)
 besprechungen/

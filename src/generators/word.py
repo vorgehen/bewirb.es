@@ -14,6 +14,8 @@ from docx.shared import Cm, Pt, RGBColor
 from docxtpl import DocxTemplate, InlineImage, Listing
 
 from src.data_loader import Anforderungen, Profil
+from src.projektauswahl import projekte_im_profil
+from src.saetze import teile_in_saetze
 
 DEFAULT_TEMPLATE = Path(__file__).parent.parent.parent / "templates" / "profil.docx"
 
@@ -27,32 +29,6 @@ def _fmt_geburtstag(d: str | None) -> str:
         return d.strip()
     year, month, day = m.groups()
     return f"{day}.{month}.{year}"
-
-
-# Abkürzungen, nach denen ein Punkt keinen Satz beendet.
-_ABKUERZUNGEN = (
-    "z. B.", "z.B.", "d. h.", "d.h.", "u. a.", "u.a.", "o. ä.", "o.ä.", "i. d. R.", "i.d.R.",
-    "bzw.", "ca.", "inkl.", "ggf.", "etc.", "usw.", "vs.", "Dr.", "Prof.", "Nr.", "Dipl.",
-)  # fmt: skip
-_SATZENDE_RE = re.compile(r"(?<=[.!?])\s+(?=[A-ZÄÖÜ0-9„\"(])")
-
-
-def _kurzprofil_saetze(text: str | None) -> list[str]:
-    """Teilt das Kurzprofil in Sätze, ohne an Abkürzungen oder Ordnungszahlen zu trennen."""
-    if not text or not text.strip():
-        return []
-    geschuetzt = " ".join(text.split())
-    for abk in _ABKUERZUNGEN:
-        geschuetzt = geschuetzt.replace(abk, abk.replace(".", "\x00").replace(" ", "\x01"))
-    # Zahl mit Punkt vor Kleinschreibung ("am 3. des Monats") und Initialen ("A. Muster")
-    geschuetzt = re.sub(r"(?<=\d)\.(?= [a-zäöü])", "\x00", geschuetzt)
-    geschuetzt = re.sub(r"\b([A-ZÄÖÜ])\.(?= )", "\\1\x00", geschuetzt)
-    saetze = []
-    for teil in _SATZENDE_RE.split(geschuetzt):
-        satz = teil.replace("\x00", ".").replace("\x01", " ").strip()
-        if satz:
-            saetze.append(satz if satz[-1] in ".!?" else satz + ".")
-    return saetze
 
 
 def _geburt_zeile(geburtsdatum: str | None, geburtsort: str | None) -> tuple[str, str]:
@@ -608,10 +584,7 @@ def _build_context(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) -> 
         )
 
     projekte: list[dict[str, Any]] = []
-    for p in profil.projekte:
-        # Relevanz aus dem PSM — steht eigenen Vorlagen zur Verfügung
-        # (z. B. `{% if p.relevant %}`); die Standard-Vorlage zeigt alle Projekte.
-        node = psm.nodes.get(f"Projekterfahrung:{p.name}", {})
+    for p, node in projekte_im_profil(psm, profil):
         achievements = "\n".join(f"• {a}" for a in p.achievements)
         # Externer Sektor-Begriff (auftraggeber.extern) hat Vorrang vor
         # dem internen Namen (label), damit der Word-Output extern-tauglich ist
@@ -706,7 +679,7 @@ def _build_context(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) -> 
         "contact_github": (c.github or "").replace("https://", "").replace("http://", "")
         if c
         else "",
-        "kurzprofil_saetze": _kurzprofil_saetze(profil.person.kurzprofil),
+        "kurzprofil_saetze": teile_in_saetze(profil.person.kurzprofil),
         "zielrolle": anf.rolle,
         "schluesselkompetenzen_kategorien": schluesselkompetenzen_kategorien,
         "wissensgebiete": wissensgebiete,

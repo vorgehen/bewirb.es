@@ -48,7 +48,7 @@ Copy-Item .env.example .env
 ### 1.3 Codegen ausführen
 
 Erzeugt `src/models.py`, `src/graph_schema.py`, `web/schemas.py` aus den
-TextX-Grammatiken `grammar/profile.tx` und `grammar/requirements.tx`.
+TextX-Grammatiken `grammar/*.tx`.
 
 ```powershell
 python codegen/codegen.py
@@ -198,6 +198,7 @@ angebote/
   <angebot>/
     <angebot>.txt              # Ausschreibung (auch .html oder .eml möglich)
     <angebot>.req              # extrahierte Anforderungen
+    <angebot>.auswahl          # Projektauswahl (entsteht mit --dialog)
     <angebot>_profil.docx      # maßgeschneidertes Profil
     <angebot>_anschreiben.md   # Anschreiben
 ```
@@ -237,6 +238,27 @@ python scripts/advise.py data/<name>/<name>.profile angebote/<angebot>/<angebot>
 python scripts/generate.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req `
     --format word -o angebote/<angebot>/<angebot>_profil.docx
 ```
+
+Mit `.req` wird das Profil zugeschnitten: Jedes Projekt erscheint ausführlich, gekürzt
+(nur der erste Satz) oder gar nicht. Ohne weitere Angabe gilt der Vorschlag aus dem Abgleich.
+
+**Projektauswahl prüfen und ändern** — mit `--dialog`:
+
+```powershell
+python scripts/generate.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req `
+    --format word -o angebote/<angebot>/<angebot>_profil.docx --dialog
+```
+
+| Eingabe | Wirkung |
+|---|---|
+| Enter | übernehmen, speichern, Profil erzeugen |
+| `3 k` | Projekt 3 kürzen (`a` = ausführlich, `k` = gekürzt, `w` = weglassen) |
+| `1,4-6 w` | mehrere Projekte auf einmal |
+| `v` | zurück zum Vorschlag |
+| `q` | abbrechen, nichts wird geschrieben |
+
+Die Auswahl liegt danach als `<angebot>.auswahl` neben der `.req` und gilt auch für spätere
+Läufe ohne `--dialog`. `--alle-projekte` zeigt alles ungekürzt.
 
 Markdown statt Word (Vorschau):
 
