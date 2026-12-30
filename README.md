@@ -80,8 +80,8 @@ Operativer Spickzettel mit allen CLI-Befehlen nach Szenarien:
 **[docs/kochbuch.md](docs/kochbuch.md)**.
 
 ### M3 — Als Nächstes: Intelligence & Positioning
-Empfohlene Reihenfolge: AI-Evaluator-Simulation als Quality Gate vor dem
-Versand → Agent-Ready Output (JSON-LD für AI-Recruiter-Bots) → Style Learning
+Umgesetzt: Projektauswahl im Dialog (ADR-015) sowie Review und Feintuning vor dem
+Versand (Phase 14, ADR-016). Empfohlene weitere Reihenfolge: Agent-Ready Output (JSON-LD für AI-Recruiter-Bots) → Style Learning
 aus Nutzer-Korrekturen → AI Governance als erstklassige Kompetenz im Metamodell.
 
 ### M4 — Geplant: Web-App, HTML-Output & Multi-User
@@ -161,7 +161,7 @@ E-Mail (`.eml`) sein:
 python scripts/extract.py angebote/<angebot>/<angebot>.txt   # → <angebot>.req
 python scripts/advise.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req
 python scripts/generate.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req `
-    --format word --dialog   # Projektauswahl prüfen, dann Word-Profil
+    --format word --dialog --review   # Projekte auswählen, Review, Feintuning, Word-Profil
 ```
 
 Alle weiteren Befehle (Import, Anreichern, Advisory, Anonymisierung) nach

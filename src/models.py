@@ -204,9 +204,11 @@ class DeprioritizeRule(BaseModel):
 
 class Projektauswahl(BaseModel):
     name: str = ""
+    kurzprofil: str = ""
     eintraege: list[Auswahleintrag] = []
 
 
 class Auswahleintrag(BaseModel):
     projekt: str = ""
     darstellung: str = ""
+    beschreibung: str = ""

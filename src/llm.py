@@ -1,12 +1,13 @@
 """Der eine Zugang zur Claude API.
 
-Alle Module, die Claude aufrufen (Extraktion, Import, Anreicherung), gehen über
+Alle Module, die Claude aufrufen (Extraktion, Import, Anreicherung, Review), gehen über
 `complete()`. Hier liegen die Modellwahl, das Laden der Prompt-Templates und die
 Prüfung der Antwort — eine abgeschnittene oder verweigerte Antwort wird als
 Fehler gemeldet statt als kaputtes JSON oder halbe DSL weiterverarbeitet.
 
 Modelle lassen sich ohne Code-Änderung über Umgebungsvariablen (auch in `.env`)
-umstellen: `PROFIL_MODEL_EXTRAKTION`, `PROFIL_MODEL_TEXT`.
+umstellen: `PROFIL_MODEL_EXTRAKTION`, `PROFIL_MODEL_TEXT`,
+`PROFIL_MODEL_REVIEW`.
 """
 
 from __future__ import annotations
@@ -28,6 +29,8 @@ PROMPT_DIR = Path(__file__).parent.parent / "prompts"
 MODEL_EXTRAKTION = os.environ.get("PROFIL_MODEL_EXTRAKTION", "claude-haiku-4-5-20251001")
 # Texte und DSL (Import, Kurzprofil, Projekt-Anreicherung).
 MODEL_TEXT = os.environ.get("PROFIL_MODEL_TEXT", "claude-sonnet-4-6")
+# Review aus Recruiter-Sicht: wenige Aufrufe, das Urteil zählt.
+MODEL_REVIEW = os.environ.get("PROFIL_MODEL_REVIEW", "claude-opus-5-6")
 
 
 class LlmAntwortFehler(ValueError):
@@ -55,11 +58,19 @@ def complete(prompt: str, *, model: str, max_tokens: int) -> str:
     verweigert wurde oder keinen Text enthält.
     """
     client = anthropic.Anthropic()
-    message = client.messages.create(
-        model=model,
-        max_tokens=max_tokens,
-        messages=[{"role": "user", "content": prompt}],
-    )
+    try:
+        message = client.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            messages=[{"role": "user", "content": prompt}],
+        )
+    except TypeError as e:
+        # So meldet das SDK fehlende Zugangsdaten.
+        if "authentication" not in str(e):
+            raise
+        raise LlmAntwortFehler(
+            "Kein Zugang zur Claude API: ANTHROPIC_API_KEY fehlt (siehe .env.example)."
+        ) from e
     stop_reason = getattr(message, "stop_reason", None)
     if stop_reason == "max_tokens":
         raise LlmAntwortFehler(

@@ -205,9 +205,11 @@ DEPRIORITIZERULE_ATTRS: list[str] = [
 ]
 PROJEKTAUSWAHL_ATTRS: list[str] = [
     "name",
+    "kurzprofil",
     "eintraege",
 ]
 AUSWAHLEINTRAG_ATTRS: list[str] = [
     "projekt",
     "darstellung",
+    "beschreibung",
 ]

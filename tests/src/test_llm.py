@@ -76,3 +76,12 @@ def test_prompts_grenzen_fremde_eingaben_ab() -> None:
     assert "<profil_text>\nTEXT\n</profil_text>" in render_prompt(
         "import_profile.md", {"profil_text": "TEXT"}
     )
+
+
+def test_complete_meldet_fehlenden_zugang() -> None:
+    with patch("src.llm.anthropic.Anthropic") as client_cls:
+        client_cls.return_value.messages.create.side_effect = TypeError(
+            "Could not resolve authentication method."
+        )
+        with pytest.raises(LlmAntwortFehler, match="ANTHROPIC_API_KEY"):
+            complete("Prompt", model="test-modell", max_tokens=10)

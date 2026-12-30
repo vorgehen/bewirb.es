@@ -54,6 +54,12 @@ def contains_term(begriff: str, text: str) -> bool:
     return bool(begriff) and _wort_re(begriff).search(text) is not None
 
 
+def zaehle_begriff(begriff: str, text: str) -> int:
+    """Wie oft `begriff` als ganzes Wort bzw. ganze Phrase in `text` (lowercase) steht."""
+    begriff = begriff.strip()
+    return len(_wort_re(begriff).findall(text)) if begriff else 0
+
+
 def extract_known_techs(text: str, kb: KnowledgeBase) -> list[str]:
     """Kanonische Namen aller Taxonomie-Technologien, die als ganzes Wort in `text` stehen."""
     normalized = normalize_gender(text).lower()

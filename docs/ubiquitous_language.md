@@ -48,6 +48,8 @@ Die Begriffe des Knowledge Layers folgen der Grammatik `knowledge.tx` und sind d
 | `Lücke` | Eine Pflichtanforderung ohne Beleg, eingeordnet nach Art (strukturell, schließbar, nur nicht formuliert). |
 | `Relevanz` | Gewichtete Zahl der Treffer einer Projekterfahrung für eine Ausschreibung; steht im PSM. |
 | `Projektauswahl` | Festlegung je Ausschreibung, ob eine Projekterfahrung ausführlich, gekürzt oder gar nicht im MaßgeschneidertenProfil erscheint. Vorschlag aus der Relevanz, Entscheidung beim Profil-Inhaber. |
+| `Review` | Prüfung des MaßgeschneidertenProfils vor dem Versand aus Sicht der Empfänger: Score, Stärken, Lücken, Vorschläge. |
+| `Feintuning` | Entscheidung des Profil-Inhabers über jeden Vorschlag des Reviews. Gilt nur für die jeweilige Ausschreibung. |
 | `Empfehlung` | Ergebnis der Bewertung: empfohlen, bedingt oder nicht empfohlen. |
 
 ## Bausteine je Bounded Context
@@ -57,7 +59,7 @@ Die Begriffe des Knowledge Layers folgen der Grammatik `knowledge.tx` und sind d
 | Profile | `data_loader`, `dsl_writer`, `profile_importer`, `profile_enricher` | `.profile` laden, validiert schreiben, importieren, anreichern |
 | Requirements | `extractor`, `data_loader` | Ausschreibung → `.req`, `.req` laden |
 | Knowledge | `knowledge_loader` | Taxonomie, Rollen und Meinungsregeln laden |
-| Matching | `matching`, `advisor`, `pim_to_psm`, `projektauswahl`, `auswahl_dialog` | Treffer bestimmen, Ausschreibung bewerten, PIM → PSM, Projekte auswählen |
+| Matching | `matching`, `advisor`, `pim_to_psm`, `projektauswahl`, `auswahl_dialog`, `review`, `feintuning_dialog` | Treffer bestimmen, Ausschreibung bewerten, PIM → PSM, Projekte auswählen |
 | Generation | `generators/markdown`, `generators/word` | PSM → Ausgabedatei |
 | Privacy | `anonymizer` | Dokumente vor jeder Weitergabe lokal anonymisieren |
 | Sharing (geplant) | — | Profillinks |

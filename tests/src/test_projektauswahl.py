@@ -14,6 +14,7 @@ from src.graph_builder import build_graph
 from src.pim_to_psm import transform
 from src.projektauswahl import (
     Darstellung,
+    Texte,
     auswahl_aus,
     auswahl_pfad,
     lade_auswahl,
@@ -126,7 +127,14 @@ def test_auswahl_speichern_und_laden(tmp_path: Path) -> None:
     assert pfad.name == "2026 Bank-Projekt.auswahl"
     auswahl = {"B": W, "A": K, "C": A}
     schreibe_auswahl(pfad, auswahl)
-    assert lade_auswahl(pfad) == auswahl
+    assert lade_auswahl(pfad) == (auswahl, Texte())
+
+
+def test_angepasste_texte_speichern_und_laden(tmp_path: Path) -> None:
+    pfad = tmp_path / "a.auswahl"
+    texte = Texte('Mit "Zitat" und \\ Backslash.', {"A": "Beschreibung: projekt B: weglassen }"})
+    schreibe_auswahl(pfad, {"A": A, "B": K}, texte)
+    assert lade_auswahl(pfad) == ({"A": A, "B": K}, texte)
 
 
 @pytest.mark.parametrize(

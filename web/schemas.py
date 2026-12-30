@@ -204,9 +204,11 @@ class DeprioritizeRuleResponse(BaseModel):
 
 class ProjektauswahlResponse(BaseModel):
     name: str = ""
+    kurzprofil: str = ""
     eintraege: list[AuswahleintragResponse] = []
 
 
 class AuswahleintragResponse(BaseModel):
     projekt: str = ""
     darstellung: str = ""
+    beschreibung: str = ""

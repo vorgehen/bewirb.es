@@ -8,6 +8,7 @@ data/**/*.req
 !data/example/*.profile
 !data/example/*.req
 !data/example/*.auswahl
+*_review.md
 
 # Besprechungs-Protokolle (lokal, nicht öffentlich)
 besprechungen/

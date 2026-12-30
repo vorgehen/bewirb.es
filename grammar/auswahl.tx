@@ -1,16 +1,19 @@
 // auswahl.tx — Metamodell der Projektauswahl (M2)
 // Instanzen (`<angebot>.auswahl`) liegen neben der .req-Datei der Ausschreibung und
-// halten fest, wie der Profil-Inhaber jede Projekterfahrung zeigen will.
+// halten fest, wie der Profil-Inhaber jede Projekterfahrung zeigen will, und welche
+// Texte er im Feintuning nur für diese Ausschreibung angepasst hat.
 // Projekte stehen als Bezeichner; der Abgleich mit dem Profil erfolgt in projektauswahl.py.
 
 Projektauswahl:
     'auswahl' name=ID '{'
+        ('kurzprofil:' kurzprofil=STRING)?
         eintraege*=Auswahleintrag
     '}'
 ;
 
 Auswahleintrag:
     'projekt' projekt=ID ':' darstellung=Darstellung
+    ('beschreibung:' beschreibung=STRING)?
 ;
 
 Darstellung:
