@@ -23,7 +23,7 @@ Das Repo selbst ist ein Principal-Level-Architektur-Showcase (ARC42 + ADRs).
 
 ## Wichtige Strukturregeln
 - Persönliche `.profile`-, `.req`- und `.auswahl`-Dateien gehören NICHT ins Repo (`.gitignore`)
-- `data/example/` enthält nur anonymisierte Demo-Daten
+- `data/example/` enthält nur anonymisierte oder historische Demo-Daten (Heinrich von Kleist)
 - `src/models.py` und `src/graph_schema.py` sind AUTO-GENERATED von `codegen/codegen.py` — nicht manuell bearbeiten
 - Alle Claude-API-Aufrufe laufen über `src/llm.py` und Prompt-Templates in `prompts/*.md`
 - `.profile`-, `.req`- und `.auswahl`-Dateien werden nur über `src/dsl_writer.py` geschrieben (escaped, validiert, atomar)

@@ -1,0 +1,18 @@
+ERFUNDENE AUSSCHREIBUNG (Demo-Daten)
+
+Java-Architekt (m/w/d) für eine Versicherungsplattform
+
+Wir lösen eine gewachsene Bestandsanwendung durch Microservices ab.
+
+Ihre Aufgaben
+- Sie entwerfen die Zielarchitektur und begleiten die Umsetzung.
+- Sie legen Schnittstellen und Qualitätsziele fest.
+
+Das bringen Sie mit
+- Java und Spring Boot
+- Microservices und REST
+- Kubernetes
+
+Von Vorteil
+- Dokumentation mit ARC42
+- Kafka

@@ -9,6 +9,9 @@ dem System beschreibt.
 
 > *Die Invarianten bleiben. Die Werkzeuge werden besser.*
 
+**Zum Ansehen:** [Heinrich von Kleist bewirbt sich](docs/beispiel_kleist.md). Ein Profil, zwei
+Ausschreibungen, einmal „bewerben“ und einmal „lassen“, jeweils mit Begründung.
+
 ---
 
 ## Was es ist
@@ -187,7 +190,7 @@ Die Suite läuft ohne API-Key. Die CI prüft bei jedem Push Lint, Formatierung, 
 
 - Persönliche `.profile`-, `.req`- und `.auswahl`-Dateien gehören **nicht** ins Repo
   — `.gitignore` schützt sie aktiv
-- `data/example/` enthält nur anonymisierte Demo-Daten
+- `data/example/` enthält nur anonymisierte oder historische Demo-Daten (Heinrich von Kleist)
 - Ebenfalls gitignored: `arbeitsdokumente/` (Quelldokumente, Auftraggeber-NDA-Material),
   `angebote/` (Bewerbungen), `zertifikate/` (Zeugnisse), `images/` (Fotos) und die
   echte `anonymize_config.yaml` (Vorlage: `anonymize_config.yaml.example`)

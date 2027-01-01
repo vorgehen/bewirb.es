@@ -1,0 +1,8 @@
+requirements Java_Architekt_Versicherung {
+    rolle: "Java-Architekt"
+    branchen: ["Versicherung"]
+    must_have: ["Java", "Spring Boot", "Microservices", "REST", "Kubernetes"]
+    nice_to_have: ["ARC42", "Kafka"]
+    keywords: ["Bestandsanwendung", "Schnittstellen"]
+    context: "Ablösung einer Bestandsanwendung durch Microservices bei einer Versicherung."
+}
