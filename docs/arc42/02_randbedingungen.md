@@ -16,7 +16,7 @@
 | Randbedingung | Begründung |
 |---|---|
 | **Persönliche Daten nicht im Repo** | `.profile`-Dateien, Ausschreibungen und generierte Profile enthalten persönliche und vertrauliche Informationen. `.gitignore` schützt diese Dateien strukturell. |
-| **`data/example/` nur anonymisiert** | Demo-Daten im Repo sind vollständig anonymisiert und fiktiv — kein Rückschluss auf reale Personen oder Auftraggeber möglich. |
+| **`data/example/` nur anonymisiert** | Demo-Daten im Repo sind anonymisiert und fiktiv — kein Rückschluss auf lebende Personen oder heutige Auftraggeber möglich. Ausnahme ist das historische Beispiel Heinrich von Kleist. |
 | **KI-Beiträge transparent** | Commits mit KI-Unterstützung werden mit einer `Co-Authored-By`-Zeile markiert. AISE-Ansatz ist dokumentiert, nicht versteckt. |
 | **Design-First** | ARC42-Dokumentation und ADRs sind Voraussetzung für jede Implementierung (DoR Phase 2). |
 

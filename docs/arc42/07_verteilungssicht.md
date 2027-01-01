@@ -41,7 +41,7 @@ GitHub Actions
 |---|---|---|
 | `grammar/*.tx`, `knowledge/` | Repo | ja |
 | `src/`, `scripts/`, `codegen/` | Repo | ja |
-| `data/example/` | Repo | ja, nur anonymisierte Demo-Daten |
+| `data/example/` | Repo | ja, nur anonymisierte oder historische Demo-Daten |
 | eigene `.profile`- und `.req`-Dateien | lokal | **nein** (`.gitignore`) |
 | `angebote/`, `arbeitsdokumente/`, `zertifikate/`, `images/` | lokal | **nein** (`.gitignore`) |
 | `anonymize_config.yaml` | lokal | **nein**, Vorlage: `anonymize_config.yaml.example` |

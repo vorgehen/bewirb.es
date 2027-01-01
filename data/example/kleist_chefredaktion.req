@@ -1,0 +1,8 @@
+requirements Chefredaktion_Tageszeitung {
+    rolle: "Chefredaktion einer Tageszeitung"
+    branchen: ["Presse"]
+    must_have: ["Redaktionsleitung", "Tageszeitung", "Lokalberichterstattung", "Autorengewinnung", "Mindestens 3 Jahre Berufserfahrung"]
+    nice_to_have: ["Theaterkritik", "Kaufmännische Verlagsführung"]
+    keywords: ["Berlin", "Feuilleton", "Erzählung", "Essay", "Polizeibericht"]
+    context: "Gründung einer Tageszeitung für Berlin mit starkem Lokalteil und Feuilleton."
+}
