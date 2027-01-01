@@ -3,13 +3,15 @@
 Aus der Relevanz im PSM entsteht je Projekterfahrung ein begründeter Vorschlag.
 Der Profil-Inhaber kann ihn ändern (`src/auswahl_dialog.py`); seine Auswahl liegt
 als `<angebot>.auswahl` neben der `.req`-Datei und hat Vorrang vor dem Vorschlag.
-Die Generatoren lesen das Ergebnis über `projekte_im_profil`.
+Dort stehen auch die im Feintuning angepassten Texte (`Texte`); das Profil selbst
+bleibt unverändert. Die Generatoren lesen das Ergebnis über `projekte_im_profil`
+und `kurzprofil_text`.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
 from pathlib import Path
@@ -19,7 +21,7 @@ import networkx as nx
 from textx.exceptions import TextXError
 
 from src.data_loader import Profil
-from src.dsl_writer import DslValidationError, dsl_id, metamodel, write_validated
+from src.dsl_writer import DslValidationError, dsl_id, dsl_string, metamodel, write_validated
 from src.models import Projekterfahrung
 from src.saetze import teile_in_saetze
 
@@ -108,6 +110,18 @@ def schlage_vor(
 Auswahl = dict[str, Darstellung]  # Projekt-Bezeichner → Darstellung
 
 
+@dataclass
+class Texte:
+    """Im Feintuning angepasste Texte; sie gelten nur für eine Ausschreibung."""
+
+    kurzprofil: str = ""
+    beschreibungen: dict[str, str] = field(default_factory=dict)  # Projekt-Bezeichner → Text
+
+    @property
+    def anzahl(self) -> int:
+        return bool(self.kurzprofil) + len(self.beschreibungen)
+
+
 def auswahl_aus(vorschlaege: list[Vorschlag]) -> Auswahl:
     return {v.projekt.name: v.darstellung for v in vorschlaege}
 
@@ -117,21 +131,29 @@ def auswahl_pfad(req: Path) -> Path:
     return req.with_suffix(".auswahl")
 
 
-def lade_auswahl(path: Path) -> Auswahl:
+def lade_auswahl(path: Path) -> tuple[Auswahl, Texte]:
     try:
         model = metamodel(GRAMMAR).model_from_file(str(path))
     except TextXError as e:
         raise DslValidationError(f"Ungültige Projektauswahl {path}: {e}") from e
     auswahl: Auswahl = {}
+    texte = Texte(kurzprofil=model.kurzprofil or "")
     for eintrag in model.eintraege:
         if eintrag.projekt in auswahl:
             raise DslValidationError(f"{path}: Projekt {eintrag.projekt!r} steht mehrfach darin.")
         auswahl[eintrag.projekt] = Darstellung(eintrag.darstellung)
-    return auswahl
+        if eintrag.beschreibung:
+            texte.beschreibungen[eintrag.projekt] = eintrag.beschreibung
+    return auswahl, texte
 
 
-def schreibe_auswahl(path: Path, auswahl: Auswahl) -> None:
-    zeilen = [f"    projekt {name}: {d.value}" for name, d in auswahl.items()]
+def schreibe_auswahl(path: Path, auswahl: Auswahl, texte: Texte | None = None) -> None:
+    texte = texte or Texte()
+    zeilen = [f"    kurzprofil: {dsl_string(texte.kurzprofil)}"] if texte.kurzprofil else []
+    for name, d in auswahl.items():
+        zeilen.append(f"    projekt {name}: {d.value}")
+        if texte.beschreibungen.get(name):
+            zeilen.append(f"        beschreibung: {dsl_string(texte.beschreibungen[name])}")
     content = "\n".join([f"auswahl {dsl_id(path.stem)} {{", *zeilen, "}", ""])
     write_validated(path, content, GRAMMAR)
 
@@ -145,14 +167,27 @@ def vereine(vorschlaege: list[Vorschlag], gespeichert: Auswahl) -> tuple[Auswahl
     return auswahl, [name for name in gespeichert if name not in auswahl]
 
 
-def wende_an(psm: nx.DiGraph[str], auswahl: Auswahl) -> nx.DiGraph[str]:
-    """Trägt die Auswahl als `darstellung` in eine Kopie des PSM ein."""
+def wende_an(psm: nx.DiGraph[str], auswahl: Auswahl, texte: Texte | None = None) -> nx.DiGraph[str]:
+    """Trägt Auswahl (`darstellung`) und angepasste Texte in eine Kopie des PSM ein."""
+    texte = texte or Texte()
     result: nx.DiGraph[str] = psm.copy()
     for name, darstellung in auswahl.items():
         node = f"Projekterfahrung:{name}"
         if node in result:
             result.nodes[node]["darstellung"] = darstellung
+            result.nodes[node]["beschreibung"] = texte.beschreibungen.get(name, "")
+    for _, data in result.nodes(data=True):
+        if data.get("type") == "Person":
+            data["kurzprofil_angepasst"] = texte.kurzprofil
     return result
+
+
+def kurzprofil_text(psm: nx.DiGraph[str], profil: Profil) -> str:
+    """Das im Feintuning angepasste Kurzprofil, sonst das aus dem Profil."""
+    for _, data in psm.nodes(data=True):
+        if data.get("type") == "Person" and data.get("kurzprofil_angepasst"):
+            return str(data["kurzprofil_angepasst"])
+    return profil.person.kurzprofil
 
 
 def projekte_im_profil(
@@ -169,6 +204,8 @@ def projekte_im_profil(
         darstellung = node.get("darstellung", Darstellung.AUSFUEHRLICH)
         if darstellung == Darstellung.WEGLASSEN:
             continue
+        if node.get("beschreibung"):
+            projekt = projekt.model_copy(update={"description": node["beschreibung"]})
         if darstellung == Darstellung.GEKUERZT:
             saetze = teile_in_saetze(projekt.description)
             projekt = projekt.model_copy(

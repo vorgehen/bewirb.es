@@ -199,6 +199,7 @@ angebote/
     <angebot>.txt              # Ausschreibung (auch .html oder .eml möglich)
     <angebot>.req              # extrahierte Anforderungen
     <angebot>.auswahl          # Projektauswahl (entsteht mit --dialog)
+    <angebot>_review.md        # Review (entsteht mit --review)
     <angebot>_profil.docx      # maßgeschneidertes Profil
     <angebot>_anschreiben.md   # Anschreiben
 ```
@@ -260,6 +261,23 @@ python scripts/generate.py data/<name>/<name>.profile angebote/<angebot>/<angebo
 Die Auswahl liegt danach als `<angebot>.auswahl` neben der `.req` und gilt auch für spätere
 Läufe ohne `--dialog`. `--alle-projekte` zeigt alles ungekürzt.
 
+**Review und Feintuning vor dem Versand** — mit `--review` (benötigt API-Key):
+
+```powershell
+python scripts/generate.py data/<name>/<name>.profile angebote/<angebot>/<angebot>.req `
+    --format word -o angebote/<angebot>/<angebot>_profil.docx --dialog --review
+```
+
+1. Projektauswahl im Dialog (entfällt ohne `--dialog`).
+2. Claude bewertet das Profil aus Sicht von HR, fachlicher Leitung und KI-Vorfilter. Dazu
+   kommt eine Zählung, welche Begriffe der Ausschreibung genannt sind.
+3. Jeder Vorschlag einzeln: `j` übernehmen, Enter verwerfen, `b` eigenen Text eingeben,
+   `q` abbrechen. Danach entsteht das Word-Profil.
+
+Das Review liegt als `<angebot>_review.md` neben der `.req`, übernommene Texte stehen in
+`<angebot>.auswahl`. Die `.profile` bleibt unverändert. Name, Kontakt und persönliche Daten
+gehen nicht an die API; fehlt bei einem Auftraggeber `extern`, fragt das Skript vorher nach.
+
 Markdown statt Word (Vorschau):
 
 ```powershell
@@ -283,7 +301,7 @@ python scripts/generate.py data/<name>/<name>.profile --format word -o data/<nam
 | `scripts/enrich_profile.py` | Kurzprofil / Keywords / Projekt anreichern | ja |
 | `scripts/anonymize_doc.py` | Lokal-Anonymisierung Level 1 (regelbasiert) | nein |
 | `scripts/advise.py` | Bewerbungs-Empfehlung + Portfolio-Scan | nein |
-| `scripts/generate.py` | `.profile` + `.req` → Markdown / Word | nein |
+| `scripts/generate.py` | `.profile` + `.req` → Markdown / Word | nur mit `--review` |
 | `scripts/create_template.py` | Word-Vorlage erzeugen | nein |
 | `scripts/build_plan_docx.py` | Plan-Markdown → Word (pandoc) | nein |
 | `codegen/codegen.py` | Grammatik → Pydantic-Modelle | nein |

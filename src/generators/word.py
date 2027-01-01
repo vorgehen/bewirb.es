@@ -14,7 +14,7 @@ from docx.shared import Cm, Pt, RGBColor
 from docxtpl import DocxTemplate, InlineImage, Listing
 
 from src.data_loader import Anforderungen, Profil
-from src.projektauswahl import projekte_im_profil
+from src.projektauswahl import kurzprofil_text, projekte_im_profil
 from src.saetze import teile_in_saetze
 
 DEFAULT_TEMPLATE = Path(__file__).parent.parent.parent / "templates" / "profil.docx"
@@ -679,7 +679,7 @@ def _build_context(psm: nx.DiGraph[str], profil: Profil, anf: Anforderungen) -> 
         "contact_github": (c.github or "").replace("https://", "").replace("http://", "")
         if c
         else "",
-        "kurzprofil_saetze": teile_in_saetze(profil.person.kurzprofil),
+        "kurzprofil_saetze": teile_in_saetze(kurzprofil_text(psm, profil)),
         "zielrolle": anf.rolle,
         "schluesselkompetenzen_kategorien": schluesselkompetenzen_kategorien,
         "wissensgebiete": wissensgebiete,

@@ -34,7 +34,7 @@ flowchart LR
 
 Es gibt keinen Server und keine Datenbank. Alles läuft lokal als Kommandozeilen-Werkzeug;
 einzige externe Abhängigkeit zur Laufzeit ist die Claude API, und nur für Extraktion,
-Import und Anreicherung.
+Import, Anreicherung und Review.
 
 ## Ebene 2 — Bausteine in `src/`
 
@@ -51,6 +51,7 @@ flowchart TB
         advisor[advisor]
         psm[pim_to_psm]
         wahl["projektauswahl<br>auswahl_dialog"]
+        rev["review<br>feintuning_dialog"]
         gen["generators<br>markdown, word"]
     end
 
@@ -80,6 +81,10 @@ flowchart TB
     gb --> loader
     psm --> gb
     wahl --> psm
+    rev --> wahl
+    rev --> gen
+    rev --> llm
+    rev --> matching
     wahl --> dsl
     gen --> wahl
     gen --> ziel
@@ -99,6 +104,8 @@ flowchart TB
 | PIM → PSM | `src/pim_to_psm.py` | M2M-Transformation: markiert Wissensgebiete und Projekterfahrungen, die zu den Anforderungen passen, und bewertet deren Relevanz. |
 | Projektauswahl | `src/projektauswahl.py` | Schlägt je Projekterfahrung ausführlich, gekürzt oder weggelassen vor, lädt und speichert die Auswahl zur Ausschreibung (`.auswahl`) und liefert den Generatoren die zu zeigenden Projekte. |
 | Auswahl-Dialog | `src/auswahl_dialog.py` | Zeigt den Vorschlag im Terminal und nimmt Änderungen entgegen. |
+| Review | `src/review.py` | Stichwort-Analyse und Bewertung des zugeschnittenen Profils über die Claude API, ohne Name, Kontakt und persönliche Daten. |
+| Feintuning-Dialog | `src/feintuning_dialog.py` | Legt jeden Vorschlag des Reviews zur Entscheidung vor. |
 | Generatoren | `src/generators/markdown.py`, `word.py` | M2T: PSM → Markdown und Word (docxtpl-Vorlage `templates/profil.docx`). |
 | Zielgruppe | `src/zielgruppe.py` | Reihenfolge und Benennung der Schlüsselkompetenzen je Angebotsstil. |
 | Claude-Zugang | `src/llm.py` | Einziger Zugang zur Claude API: Modellwahl, Prompt-Templates, Prüfung der Antwort (abgeschnitten, abgelehnt, leer). |
@@ -117,7 +124,7 @@ flowchart TB
 | `scripts/anonymize_doc.py` | Dokumente lokal anonymisieren | nein |
 | `scripts/extract.py` | Ausschreibung → `.req` | ja |
 | `scripts/advise.py` | Ausschreibung bewerten, Portfolio durchsuchen | nein |
-| `scripts/generate.py` | Maßgeschneidertes Profil als Markdown oder Word | nein |
+| `scripts/generate.py` | Maßgeschneidertes Profil als Markdown oder Word | nur mit `--review` |
 | `scripts/create_template.py` | Word-Vorlage neu erzeugen | nein |
 
 > **Invariante:** `src/models.py` und `src/graph_schema.py` werden ausschließlich von

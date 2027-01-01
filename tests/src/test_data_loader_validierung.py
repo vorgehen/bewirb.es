@@ -40,7 +40,10 @@ def test_ende_vor_beginn_wird_abgelehnt(tmp_path: Path) -> None:
 def test_doppelte_branche_wird_abgelehnt(tmp_path: Path) -> None:
     text = EXAMPLE_PROFILE.read_text(encoding="utf-8")
     ziel = tmp_path / "test.profile"
-    ziel.write_text(text + '\nbranche Doppelt { label: "A" }\nbranche Doppelt { label: "B" }\n')
+    ziel.write_text(
+        text + '\nbranche Doppelt { label: "A" }\nbranche Doppelt { label: "B" }\n',
+        encoding="utf-8",
+    )
     with pytest.raises(ValueError, match="mehrfach definiert"):
         load_profile(ziel)
 

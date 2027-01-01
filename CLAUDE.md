@@ -36,7 +36,7 @@ Das Repo selbst ist ein Principal-Level-Architektur-Showcase (ARC42 + ADRs).
 grammar/        # TextX-DSL-Grammatiken (profile.tx, requirements.tx, knowledge.tx, auswahl.tx)
 knowledge/      # Knowledge Layer (Taxonomie, Rollen, Meinungsregeln)
 codegen/        # Code-Generator aus Metamodell → src/models.py
-src/            # Core-Module (data_loader, dsl_writer, matching, projektauswahl, auswahl_dialog, advisor, pim_to_psm, llm, generators/)
+src/            # Core-Module (data_loader, dsl_writer, matching, projektauswahl, auswahl_dialog, review, feintuning_dialog, advisor, pim_to_psm, llm, generators/)
 scripts/        # CLI-Skripte (import_profile, enrich_profile, anonymize_doc, extract, advise, generate)
 web/            # nur generierte Schemas; die Web-App ist geplant
 prompts/        # Claude-API-Prompt-Templates

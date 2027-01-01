@@ -40,5 +40,5 @@ Projekte, bestehende Word-Vorlagen funktionieren unverändert weiter.
 - Die Regeln sind deterministisch und brauchen keinen API-Key.
 - Ein neues Projekt im Profil erscheint bei gespeicherter Auswahl mit seinem Vorschlag;
   Einträge zu entfernten Projekten werden gemeldet und ignoriert.
-- Review und Feintuning (Evaluator-Hinweise übernehmen oder verwerfen) sollen auf diesem
-  Dialog aufbauen und sind noch nicht umgesetzt.
+- Review und Feintuning (Evaluator-Hinweise übernehmen oder verwerfen) bauen auf diesem
+  Ablauf auf, siehe ADR-016.

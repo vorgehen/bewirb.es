@@ -27,12 +27,18 @@ sequenceDiagram
     GEN-->>Nutzer: Vorschlag zur Projektauswahl (mit --dialog)
     Nutzer->>GEN: übernehmen oder ändern
     GEN->>DSL: angebot.auswahl speichern
+    opt mit --review
+        GEN->>LLM: Prompt review_profil.md (ohne Name und Kontakt)
+        LLM-->>GEN: Bewertung und Vorschläge
+        Nutzer->>GEN: je Vorschlag übernehmen oder verwerfen
+        GEN->>DSL: angebot.auswahl speichern
+    end
     GEN-->>Nutzer: Profil als Markdown oder Word
 ```
 
 Ohne `--dialog` gilt die gespeicherte Auswahl, sonst der Vorschlag (ADR-015).
 
-Bewertung und Generierung laufen ohne API. Beide nutzen dieselben Matching-Regeln
+Bewertung und Generierung laufen ohne API, nur `--review` ruft sie auf (ADR-016). Beide nutzen dieselben Matching-Regeln
 (`src/matching.py`), deshalb zeigt `generate.py` denselben Score wie `advise.py`.
 
 Ist die Antwort der API abgeschnitten oder abgelehnt, bricht die Extraktion mit einer

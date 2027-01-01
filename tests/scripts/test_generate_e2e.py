@@ -91,4 +91,4 @@ def test_dialog_abbruch_schreibt_nichts(tmp_path: Path) -> None:
 def test_dialog_ohne_req_wird_abgelehnt() -> None:
     result = _generate("--dialog")
     assert result.returncode == 2
-    assert "--dialog braucht" in result.stderr
+    assert "brauchen eine .req-Datei" in result.stderr
